@@ -61,6 +61,23 @@ export type SeverityCode = "low" | "medium" | "high";
 export type DeteriorationCode = "none" | "watch" | "active";
 export type AlertCode = "critical";
 
+export const demoActorCodes = ["demoUser"] as const;
+export type DemoActorCode = (typeof demoActorCodes)[number];
+
+export const artifactSourceCodes = [
+  "predefinedVitalsFixture",
+  "illustrativeEcgFixture",
+  "predefinedTriageFixture",
+] as const;
+export type ArtifactSourceCode = (typeof artifactSourceCodes)[number];
+
+export type DemoArtifactProvenance = {
+  sourceCode: ArtifactSourceCode;
+  timestamp: string;
+  syntheticAgeMinutes: number;
+  isSynthetic: true;
+};
+
 export type DemoEpisode = {
   id: string;
   startedAt: string;
@@ -92,6 +109,7 @@ export type DemoDecision =
       occurredAt: string;
       type: "acknowledgeAlert";
       alertCode: AlertCode;
+      actorCode: DemoActorCode;
     };
 
 export type DemoVital = {
@@ -107,7 +125,12 @@ export type DemoTriage = {
   onsetMinutes: number;
   lastMeal: string;
   vitals: DemoVital[];
-  vitalsObservedAt: string;
+  recommendedLevel: EsiLevel;
+  provenance: {
+    vitals: DemoArtifactProvenance;
+    ecg: DemoArtifactProvenance;
+    recommendation: DemoArtifactProvenance;
+  };
   visitDates: string[];
   factorCodes: TriageFactorCode[];
   narrativeCode: "cardiorespiratory" | "general";

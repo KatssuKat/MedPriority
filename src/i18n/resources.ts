@@ -44,11 +44,13 @@ export const resources = {
         navigation: "Navegación principal",
         menu: "Abrir menú de navegación",
         skipToContent: "Saltar al contenido principal",
-        search: "Buscar datos sintéticos",
         notifications: "Abrir notificaciones simuladas",
         hospital: "Hospital ficticio de demostración",
         user: "Usuario de demostración",
         role: "Rol simulado",
+      },
+      actors: {
+        demoUser: "Usuario de demostración",
       },
       errors: {
         notFound: "Página no encontrada",
@@ -100,6 +102,8 @@ export const resources = {
       department: "Hospital ficticio · Simulación de kiosco",
       accessibility: "Accesibilidad no disponible",
       readAloud: "Leer instrucciones",
+      pauseReading: "Pausar lectura",
+      resumeReading: "Reanudar lectura",
       stopReading: "Detener lectura",
       emergency: "¿Necesita ayuda urgente?",
       emergencyTitle: "Instrucciones de ayuda en la demo",
@@ -115,8 +119,66 @@ export const resources = {
       phone: "Teléfono",
       reason: "Motivo de visita (corto)",
       symptomsTitle: "Describa el escenario de ejemplo.",
-      symptomsDescription: "Use entrada escrita. La captura de voz está desactivada en esta demo.",
+      symptomsDescription:
+        "Escriba el escenario o use la captura de voz opcional si su navegador la admite.",
       symptomLabel: "Descripción de síntomas",
+      voice: {
+        title: "Captura de voz opcional",
+        description:
+          "El dictado crea un borrador que debe revisar antes de añadirlo al formulario.",
+        checking: "Comprobando si este navegador admite reconocimiento de voz...",
+        unavailable:
+          "La captura de voz no está disponible en este navegador. Puede continuar escribiendo.",
+        start: "Usar captura de voz",
+        restart: "Dictar de nuevo",
+        stop: "Detener captura",
+        discard: "Cancelar y descartar",
+        consentTitle: "Antes de activar el micrófono",
+        consentDescription:
+          "El reconocimiento lo proporciona el navegador. Según el navegador y su configuración, el audio puede ser procesado por un proveedor externo. No use datos personales o médicos reales.",
+        localOnly:
+          "MedPriority no guarda el audio ni el borrador de la transcripción. El borrador se elimina al cancelar, finalizar o abandonar esta sesión.",
+        consentLabel:
+          "Entiendo este aviso y acepto activar el micrófono para crear un borrador ficticio.",
+        confirmConsent: "Aceptar y activar micrófono",
+        transcriptLabel: "Transcripción para revisar",
+        transcriptHelp:
+          "Corrija el texto si es necesario. No se añadirá a la descripción hasta que lo confirme.",
+        liveTranscriptHelp:
+          "Detenga la captura antes de corregir o añadir esta transcripción provisional.",
+        apply: "Añadir a la descripción",
+        discardTranscript: "Descartar transcripción",
+        applied: "La transcripción revisada se añadió a la descripción.",
+        status: {
+          idle: "Captura detenida.",
+          requesting: "Esperando la respuesta del navegador para usar el micrófono...",
+          listening: "Micrófono activo. Detenga la captura cuando termine de hablar.",
+          stopping: "Deteniendo la captura y preparando el borrador...",
+        },
+        permission: {
+          unknown: "El permiso se comprobará después del consentimiento.",
+          prompt: "El navegador puede solicitar permiso para usar el micrófono.",
+          granted: "El navegador concedió acceso al micrófono para esta captura.",
+          denied: "El navegador bloqueó el acceso al micrófono.",
+        },
+        errors: {
+          unavailable:
+            "La captura de voz no está disponible. Use la entrada escrita para continuar.",
+          permissionDenied:
+            "El permiso del micrófono está bloqueado. Puede habilitarlo en el navegador o continuar escribiendo.",
+          noSpeech: "No se detectó voz. Inténtelo de nuevo o continúe escribiendo.",
+          audioCapture:
+            "No se encontró un micrófono disponible. Revise el dispositivo o continúe escribiendo.",
+          control:
+            "El navegador no pudo detener la captura correctamente y se canceló. Revise el borrador disponible o continúe escribiendo.",
+          network:
+            "El servicio de reconocimiento del navegador no respondió. Continúe escribiendo o inténtelo más tarde.",
+          languageUnsupported:
+            "El navegador no admite reconocimiento en el idioma seleccionado. Continúe escribiendo.",
+          start:
+            "No se pudo iniciar la captura de voz. Revise los permisos o continúe escribiendo.",
+        },
+      },
       commonSymptoms: "Síntomas comunes de ejemplo",
       painTitle: "¿Cómo describiría el dolor en este ejemplo?",
       painDescription: "Esta selección no genera una prioridad clínica.",
@@ -134,11 +196,17 @@ export const resources = {
       },
       reviewTitle: "Demostración completada",
       reviewDescription:
-        "No se envió información. Los siguientes valores son ejemplos predefinidos.",
+        "Revise las entradas efímeras de esta sesión y los valores simulados. No se envió información.",
       queue: "Posición simulada",
       wait: "Espera ilustrativa",
       priority: "Prioridad predefinida",
       summary: "Resumen de ejemplo",
+      reviewFields: {
+        reason: "Motivo introducido",
+        writtenSymptoms: "Descripción escrita",
+        selectedSymptoms: "Síntomas seleccionados",
+        pain: "Dolor seleccionado",
+      },
       noAllergies: "No se recopilaron alergias en esta demo",
       complete: "Crear paciente sintético",
       reset: "Iniciar nueva demo",
@@ -148,6 +216,11 @@ export const resources = {
         unavailable: "La lectura en voz alta no está disponible en este navegador.",
         error:
           "No se pudieron leer las instrucciones. Inténtelo de nuevo o lea el texto en pantalla.",
+        control:
+          "El navegador no pudo controlar la lectura. Deténgala o use las instrucciones en pantalla.",
+        fallback:
+          "No se encontró una voz específica para este idioma. El navegador usará su voz predeterminada.",
+        dictationActive: "Detenga la captura de voz antes de leer las instrucciones.",
       },
       submissionCompleteTitle: "Escenario sintético creado",
       submissionCompleteDescription:
@@ -185,6 +258,37 @@ export const resources = {
       overrideReason: "Motivo del override",
       saveOverride: "Guardar override simulado",
       reasoning: "Ver cómo se elaboró el ejemplo",
+      hideReasoning: "Ocultar cómo se elaboró el ejemplo",
+      provenance: {
+        source: "Fuente sintética: {{source}}",
+        age: "Antigüedad sintética: {{age}}",
+      },
+      sources: {
+        predefinedVitalsFixture: "fixture predefinido de signos vitales",
+        illustrativeEcgFixture: "fixture ilustrativo de ECG",
+        predefinedTriageFixture: "fixture predefinido de triaje",
+      },
+      reasoningPanel: {
+        title: "Cómo se elaboró este ejemplo",
+        description:
+          "Desglose educativo del fixture sintético. No representa razonamiento clínico automatizado.",
+        explanation: "Explicación predefinida",
+        inputs: "Entradas sintéticas mostradas",
+        inputLabels: {
+          symptoms: "Síntomas codificados",
+          pain: "Dolor",
+          onset: "Inicio",
+          vitals: "{{count}} signos vitales sintéticos",
+        },
+        limitations: "Limitaciones",
+        limitationsList: {
+          predefined: "El resultado fue escrito previamente como parte del fixture.",
+          noAi: "No se ejecutó un modelo de IA ni una regla clínica validada.",
+          noMonitoring: "No existe monitorización, historia clínica ni datos en vivo.",
+          noClinicalUse: "No debe utilizarse para atención o decisiones clínicas.",
+        },
+        notice: "Ejemplo educativo sintético · No es una recomendación clínica",
+      },
       narratives: {
         cardiorespiratory:
           "Escenario educativo predefinido basado en dolor de pecho, frecuencia cardiaca elevada, saturación límite y falta de aire.",
@@ -211,6 +315,7 @@ export const resources = {
         overrideEsi: "Se asignó el nivel ESI {{level}}",
         acknowledgeAlert: "Se reconoció la alerta crítica simulada",
       },
+      decisionActor: "Actor ficticio: {{actor}}",
       labels: {
         complaint: "Queja principal",
         onset: "Inicio",
@@ -252,6 +357,8 @@ export const resources = {
       dataUnavailable:
         "El almacenamiento local no está disponible; los cambios durarán solo esta sesión.",
       add: "Simular alta de paciente",
+      addDescription:
+        "Se añadirá un escenario predefinido sin campos libres ni datos clínicos o identificables. No es un alta clínica real.",
       reset: "Restablecer datos de demo",
       kpis: {
         inEd: "En ER",
@@ -263,6 +370,8 @@ export const resources = {
       alerts: "{{count}} ejemplos de alerta crítica",
       alertDescription: "Estos pacientes se marcan como críticos en un escenario predefinido.",
       acknowledge: "Simular reconocimiento",
+      acknowledgeDescription:
+        "Se registrará localmente el reconocimiento con fecha y el actor ficticio Usuario de demostración. No se notificará a nadie.",
       complaints: {
         added: "Escenario sintético añadido",
         critical: "Escenario crítico sintético",
@@ -382,11 +491,13 @@ export const resources = {
         navigation: "Primary navigation",
         menu: "Open navigation menu",
         skipToContent: "Skip to main content",
-        search: "Search synthetic data",
         notifications: "Open simulated notifications",
         hospital: "Fictional demo hospital",
         user: "Demo user",
         role: "Simulated role",
+      },
+      actors: {
+        demoUser: "Demo user",
       },
       errors: {
         notFound: "Page not found",
@@ -437,6 +548,8 @@ export const resources = {
       department: "Fictional hospital · Kiosk simulation",
       accessibility: "Accessibility unavailable",
       readAloud: "Read instructions",
+      pauseReading: "Pause reading",
+      resumeReading: "Resume reading",
       stopReading: "Stop reading",
       emergency: "Need urgent help?",
       emergencyTitle: "Demo help instructions",
@@ -452,8 +565,60 @@ export const resources = {
       phone: "Phone",
       reason: "Reason for visit (short)",
       symptomsTitle: "Describe the sample scenario.",
-      symptomsDescription: "Use typed input. Voice capture is disabled in this demo.",
+      symptomsDescription:
+        "Type the sample scenario or use optional voice capture if your browser supports it.",
       symptomLabel: "Symptom description",
+      voice: {
+        title: "Optional voice capture",
+        description: "Dictation creates a draft for you to review before adding it to the form.",
+        checking: "Checking whether this browser supports speech recognition...",
+        unavailable: "Voice capture is unavailable in this browser. You can continue typing.",
+        start: "Use voice capture",
+        restart: "Dictate again",
+        stop: "Stop capture",
+        discard: "Cancel and discard",
+        consentTitle: "Before turning on the microphone",
+        consentDescription:
+          "Speech recognition is provided by the browser. Depending on the browser and its settings, audio may be processed by an external provider. Do not use real personal or medical information.",
+        localOnly:
+          "MedPriority does not store the audio or transcription draft. The draft is deleted when you cancel, finish, or leave this session.",
+        consentLabel:
+          "I understand this notice and agree to turn on the microphone to create a fictional draft.",
+        confirmConsent: "Agree and turn on microphone",
+        transcriptLabel: "Transcription to review",
+        transcriptHelp:
+          "Correct the text if needed. It will not be added to the description until you confirm it.",
+        liveTranscriptHelp: "Stop capture before editing or adding this provisional transcription.",
+        apply: "Add to description",
+        discardTranscript: "Discard transcription",
+        applied: "The reviewed transcription was added to the description.",
+        status: {
+          idle: "Capture stopped.",
+          requesting: "Waiting for the browser to allow microphone access...",
+          listening: "Microphone active. Stop capture when you finish speaking.",
+          stopping: "Stopping capture and preparing the draft...",
+        },
+        permission: {
+          unknown: "Permission will be checked after consent.",
+          prompt: "The browser may ask for permission to use the microphone.",
+          granted: "The browser granted microphone access for this capture.",
+          denied: "The browser blocked microphone access.",
+        },
+        errors: {
+          unavailable: "Voice capture is unavailable. Use typed input to continue.",
+          permissionDenied:
+            "Microphone permission is blocked. Enable it in your browser or continue typing.",
+          noSpeech: "No speech was detected. Try again or continue typing.",
+          audioCapture: "No microphone is available. Check your device or continue typing.",
+          control:
+            "The browser could not stop capture correctly, so it was canceled. Review any available draft or continue typing.",
+          network:
+            "The browser speech service did not respond. Continue typing or try again later.",
+          languageUnsupported:
+            "The browser does not support recognition in the selected language. Continue typing.",
+          start: "Voice capture could not start. Check browser permissions or continue typing.",
+        },
+      },
       commonSymptoms: "Sample common symptoms",
       painTitle: "How would you describe pain in this example?",
       painDescription: "This selection does not create a clinical priority.",
@@ -470,11 +635,18 @@ export const resources = {
         worst: "Worst possible pain",
       },
       reviewTitle: "Demo complete",
-      reviewDescription: "No information was sent. The following values are predefined examples.",
+      reviewDescription:
+        "Review this session's temporary entries and the simulated values. No information was sent.",
       queue: "Simulated queue position",
       wait: "Illustrative wait",
       priority: "Predefined priority",
       summary: "Sample summary",
+      reviewFields: {
+        reason: "Entered reason",
+        writtenSymptoms: "Written description",
+        selectedSymptoms: "Selected symptoms",
+        pain: "Selected pain",
+      },
       noAllergies: "Allergies were not collected in this demo",
       complete: "Create synthetic patient",
       reset: "Start new demo",
@@ -483,6 +655,11 @@ export const resources = {
       speech: {
         unavailable: "Read aloud is not available in this browser.",
         error: "The instructions could not be read. Try again or read the on-screen text.",
+        control:
+          "The browser could not control read aloud. Stop it or use the on-screen instructions.",
+        fallback:
+          "No specific voice was found for this language. The browser will use its default voice.",
+        dictationActive: "Stop voice capture before reading the instructions.",
       },
       submissionCompleteTitle: "Synthetic scenario created",
       submissionCompleteDescription:
@@ -520,6 +697,37 @@ export const resources = {
       overrideReason: "Override reason",
       saveOverride: "Save simulated override",
       reasoning: "See how this example was authored",
+      hideReasoning: "Hide how this example was authored",
+      provenance: {
+        source: "Synthetic source: {{source}}",
+        age: "Synthetic age: {{age}}",
+      },
+      sources: {
+        predefinedVitalsFixture: "predefined vital-sign fixture",
+        illustrativeEcgFixture: "illustrative ECG fixture",
+        predefinedTriageFixture: "predefined triage fixture",
+      },
+      reasoningPanel: {
+        title: "How this example was authored",
+        description:
+          "Educational breakdown of the synthetic fixture. It does not represent automated clinical reasoning.",
+        explanation: "Predefined explanation",
+        inputs: "Displayed synthetic inputs",
+        inputLabels: {
+          symptoms: "Coded symptoms",
+          pain: "Pain",
+          onset: "Onset",
+          vitals: "{{count}} synthetic vital signs",
+        },
+        limitations: "Limitations",
+        limitationsList: {
+          predefined: "The result was authored in advance as part of the fixture.",
+          noAi: "No AI model or validated clinical rule was run.",
+          noMonitoring: "There is no monitoring, health record, or live data.",
+          noClinicalUse: "It must not be used for care or clinical decisions.",
+        },
+        notice: "Synthetic educational example · Not a clinical recommendation",
+      },
       narratives: {
         cardiorespiratory:
           "Predefined educational scenario based on chest pain, elevated heart rate, borderline saturation, and shortness of breath.",
@@ -546,6 +754,7 @@ export const resources = {
         overrideEsi: "ESI Level {{level}} assigned",
         acknowledgeAlert: "Simulated critical alert acknowledged",
       },
+      decisionActor: "Fictional actor: {{actor}}",
       labels: {
         complaint: "Chief complaint",
         onset: "Onset",
@@ -585,6 +794,8 @@ export const resources = {
       dataRestored: "Local data expired or was incompatible; the initial scenario was restored.",
       dataUnavailable: "Local storage is unavailable; changes will last only for this session.",
       add: "Simulate patient add",
+      addDescription:
+        "A predefined scenario will be added without free-text fields or clinical or identifying data. This is not a real clinical admission.",
       reset: "Reset demo data",
       kpis: {
         inEd: "In ED",
@@ -596,6 +807,8 @@ export const resources = {
       alerts: "{{count}} critical-alert examples",
       alertDescription: "These patients are marked critical in a predefined scenario.",
       acknowledge: "Simulate acknowledgement",
+      acknowledgeDescription:
+        "The acknowledgement will be recorded locally with a timestamp and the fictional actor Demo user. Nobody will be notified.",
       complaints: {
         added: "Added synthetic scenario",
         critical: "Critical synthetic scenario",

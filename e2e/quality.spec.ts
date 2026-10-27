@@ -20,7 +20,12 @@ const locales = {
     confirm: "Confirmar simulación",
     decision: /^Se aceptó el nivel ESI \d+$/,
     completion: "Escenario sintético creado",
-    alertTitle: "Escenario simulado de alerta crítica",
+    alertTitle: "Escenario de alerta crítica simulado",
+    writtenSymptoms: "Descripción escrita",
+    selectedSymptoms: "Síntomas seleccionados",
+    reasoning: "Ver cómo se elaboró el ejemplo",
+    reasoningTitle: "Cómo se elaboró este ejemplo",
+    provenance: /Fuente sintética:/,
   },
   en: {
     fullName: "Sample name",
@@ -39,12 +44,17 @@ const locales = {
     decision: /^ESI Level \d+ accepted$/,
     completion: "Synthetic scenario created",
     alertTitle: "Simulated critical-alert scenario",
+    writtenSymptoms: "Written description",
+    selectedSymptoms: "Selected symptoms",
+    reasoning: "See how this example was authored",
+    reasoningTitle: "How this example was authored",
+    provenance: /Synthetic source:/,
   },
 } as const;
 
 async function gotoHydrated(page: import("@playwright/test").Page, path: string) {
   await page.goto(path);
-  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true", { timeout: 30_000 });
 }
 
 async function getHorizontalOverflow(page: import("@playwright/test").Page) {
@@ -83,6 +93,10 @@ for (const [locale, copy] of Object.entries(locales)) {
     await page.getByRole("button", { name: copy.continue }).click();
     await page.getByRole("button", { name: copy.pain, exact: true }).click();
     await page.getByRole("button", { name: copy.continue }).click();
+    await expect(page.getByText(copy.writtenSymptoms)).toBeVisible();
+    await expect(page.getByText(copy.selectedSymptoms)).toBeVisible();
+    await expect(page.getByText("Sample symptoms")).toBeVisible();
+    await expect(page.getByText(copy.symptom, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: copy.complete }).click();
 
     await expect(page.getByText(copy.complaint)).not.toBeVisible();
@@ -105,6 +119,9 @@ for (const [locale, copy] of Object.entries(locales)) {
     await row.getByRole("link", { name: copy.open }).click();
     await expect(page).toHaveURL(`/triage/${patientId}`);
     await expect(page.getByRole("heading", { name: "Demo Kiosk Scenario 11" })).toBeVisible();
+    await expect(page.getByText(copy.provenance)).toHaveCount(3);
+    await page.getByRole("button", { name: copy.reasoning }).click();
+    await expect(page.getByRole("heading", { name: copy.reasoningTitle })).toBeVisible();
     await expect(page.getByRole("button", { name: copy.accept })).toHaveAccessibleName(/3$/);
     await expect(page.getByText(copy.alertTitle)).toHaveCount(0);
     await page.getByRole("button", { name: copy.accept }).click();
@@ -254,7 +271,49 @@ test("rejects a whitespace-only ESI override without reporting success", async (
   ).toHaveCount(0);
 });
 
+test("documents predefined ER additions and records alert acknowledgements with an actor", async ({
+  page,
+}) => {
+  await page
+    .context()
+    .addCookies([{ name: "mp_locale", value: "es", url: "http://127.0.0.1:4173" }]);
+  await gotoHydrated(page, "/er");
+
+  await page.getByRole("button", { name: "Simular alta de paciente" }).click();
+  const addDialog = page.getByRole("dialog");
+  await expect(
+    addDialog.getByText(/Se añadirá un escenario predefinido sin campos libres/),
+  ).toBeVisible();
+  await expect(addDialog.locator("input, textarea, select")).toHaveCount(0);
+  await addDialog.getByRole("button", { name: "Confirmar simulación" }).click();
+  await expect(page.getByText("Demo Patient 11")).toBeVisible();
+
+  await page.getByRole("button", { name: "Simular reconocimiento" }).click();
+  const acknowledgementDialog = page.getByRole("dialog");
+  await expect(
+    acknowledgementDialog.getByText(/actor ficticio Usuario de demostración/),
+  ).toBeVisible();
+  await acknowledgementDialog.getByRole("button", { name: "Confirmar simulación" }).click();
+  await expect(page.getByText(/ejemplos de alerta crítica/)).toHaveCount(0);
+
+  const acknowledgementDecisions = await page.evaluate((key) => {
+    const stored = JSON.parse(window.localStorage.getItem(key) ?? "{}") as {
+      decisions?: { type: string; actorCode?: string }[];
+    };
+    return stored.decisions?.filter((decision) => decision.type === "acknowledgeAlert") ?? [];
+  }, demoPatientStorageKey);
+  expect(acknowledgementDecisions).toHaveLength(2);
+  expect(acknowledgementDecisions.every((decision) => decision.actorCode === "demoUser")).toBe(
+    true,
+  );
+
+  await page.goto("/triage/DEMO-0001");
+  await expect(page.getByText("Actor ficticio: Usuario de demostración")).toBeVisible();
+  await expect(page.getByText("Escenario de alerta crítica simulado")).toHaveCount(0);
+});
+
 test("keeps mobile navigation, dialogs, and layouts keyboard-safe", async ({ page }) => {
+  test.setTimeout(60_000);
   await page
     .context()
     .addCookies([{ name: "mp_locale", value: "es", url: "http://127.0.0.1:4173" }]);
@@ -272,6 +331,8 @@ test("keeps mobile navigation, dialogs, and layouts keyboard-safe", async ({ pag
 
   await page.setViewportSize({ width: 375, height: 900 });
   await gotoHydrated(page, "/er");
+  await expect(page.getByLabel("Buscar datos sintéticos")).toHaveCount(0);
+  await expect(page.getByLabel("Buscar por paciente, ID o box")).toBeVisible();
   await page.getByRole("button", { name: "Abrir menú de navegación" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("link", { name: "Tablero ER" }).click();
@@ -312,4 +373,13 @@ test("has no automated axe violations on principal routes", async ({ page }) => 
   expect(results.violations, `open dialog: ${JSON.stringify(results.violations, null, 2)}`).toEqual(
     [],
   );
+
+  await page.keyboard.press("Escape");
+  await gotoHydrated(page, "/triage/DEMO-0001");
+  await page.getByRole("button", { name: "Ver cómo se elaboró el ejemplo" }).click();
+  results = await new AxeBuilder({ page }).analyze();
+  expect(
+    results.violations,
+    `open reasoning: ${JSON.stringify(results.violations, null, 2)}`,
+  ).toEqual([]);
 });

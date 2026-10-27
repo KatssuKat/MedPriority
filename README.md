@@ -4,9 +4,11 @@
 
 ## Aviso importante
 
-**No usar para atención clínica.** Este repositorio no ejecuta IA clínica, no monitoriza pacientes, no almacena ni transmite información personal o médica introducida en el kiosco y no se integra con sistemas hospitalarios. Las alertas, prioridades, acciones y reportes se simulan localmente en la interfaz.
+**No usar para atención clínica.** Este repositorio no ejecuta IA clínica, no monitoriza pacientes, no guarda en la aplicación la información personal o médica introducida en el kiosco, no la envía a sistemas hospitalarios y no se integra con ellos. Las alertas, prioridades, acciones y reportes se simulan localmente en la interfaz.
 
 No introduzca información personal, médica o identificable real en el kiosco.
+
+La captura de voz es opcional y depende de Web Speech API. Solo se inicia tras un consentimiento explícito. Según el navegador y su configuración, el audio puede ser procesado por un proveedor externo; MedPriority no guarda el audio ni el borrador de la transcripción y los elimina al cancelar, finalizar o abandonar la sesión.
 
 ## Idiomas
 
@@ -26,9 +28,9 @@ Puede cambiarse desde el selector de idioma de la aplicación o del kiosco. La p
 | Interfaz bilingue | Implementada |
 | Avisos persistentes de demo | Implementada |
 | Kiosco visual y selección local de síntomas/dolor | Simulado localmente |
-| Entrada por voz | Desactivada |
-| Lectura en voz alta | Disponible según soporte del navegador, con estados de error e incompatibilidad |
-| Triaje, ESI y alertas | Escenarios sintéticos predefinidos |
+| Entrada por voz | Disponible según soporte del navegador, con consentimiento, revisión y fallback escrito |
+| Lectura en voz alta | Disponible según soporte del navegador, con pausa, reanudación, selección automática de voz y fallback observable |
+| Triaje, ESI y alertas | Escenarios predefinidos con procedencia, antigüedad y actor ficticios |
 | Tablero ER, filtros y pacientes | Snapshot sintético local |
 | Analíticas y reportes | Datos y acciones simulados |
 | IA, monitorización, envíos y emergencia real | No implementados |
@@ -39,7 +41,7 @@ Puede cambiarse desde el selector de idioma de la aplicación o del kiosco. La p
 - `/kiosk`: flujo de kiosco de demostración. Descarta al finalizar el contenido escrito y solo crea un escenario no identificable en el tablero local.
 - `/triage`: caso de triaje sintético predeterminado.
 - `/triage/$patientId`: triaje del episodio sintético seleccionado desde el tablero. Las decisiones son simulaciones locales.
-- `/er`: tablero de pacientes sintéticos sin conexión ni actualización automática.
+- `/er`: tablero de pacientes sintéticos sin conexión ni actualización automática. El control de alta solo crea un escenario predefinido, sin campos clínicos, personales o identificables libres.
 - `/admin`: analíticas y reportes ilustrativos.
 
 ## Desarrollo local

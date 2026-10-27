@@ -1,149 +1,258 @@
 # Tareas por fase
 
-Este archivo registra el trabajo ejecutable de cada fase de la demo. `task.md` conserva el backlog completo.
+Este archivo es la única fuente del trabajo ejecutable y de su estado. `task.md` conserva los requisitos históricos, sus decisiones posteriores y la trazabilidad hacia estas fases.
 
-## Fase 0 - Demo segura y bilingue
+Las casillas solo se marcan después de verificar el comportamiento y sus pruebas. Una fase cerrada no se reabre por diferencias históricas: el trabajo diferido se incorpora de forma explícita a la fase activa.
 
-### Fundacion bilingue
+## Estado general
 
-- [x] Instalar `i18next` y `react-i18next`.
-- [x] Crear configuracion i18n para espanol e ingles.
-- [x] Crear catalogos `common`, `kiosk`, `triage`, `er`, `admin` y `validation` en ambos idiomas.
-- [x] Determinar idioma inicial: cookie, luego idioma del navegador y, como fallback, espanol.
-- [x] Guardar el idioma seleccionado en una cookie.
-- [x] Actualizar dinamicamente el atributo `lang` del documento.
-- [x] Crear selector de idioma reutilizable.
-- [x] Añadir selector en `AppShell` y kiosco.
-- [x] Traducir 404, error global, navegacion y metadatos.
-- [x] Crear formatters con locale explicito para numeros, porcentajes, fechas y duraciones.
+| Fase | Estado | Resultado principal |
+|---|---|---|
+| Fase 0 - Demo segura y bilingüe | Cerrada | Transparencia, i18n y simulaciones seguras. |
+| Fase 1 - Kiosco y datos compartidos | Cerrada | Kiosco validado, voz segura y repositorio sintético local. |
+| Fase 2 - ER y triaje por paciente | Cerrada | Tablero compartido, ordenamiento y triaje parametrizado. |
+| Fase 3 - Consolidación, analíticas y reportes | Activa | Resolver diferencias históricas y reemplazar analíticas ilustrativas. |
+| Fase 4 - Calidad y entrega | Pendiente | Endurecimiento, revisión manual, documentación y cierre. |
 
-### Transparencia de demo
+## Decisiones vigentes para las fases activas
 
-- [x] Crear aviso persistente para las vistas de personal: datos sinteticos, sin IA, monitorizacion ni integracion real.
-- [x] Crear aviso persistente especifico para kiosco: no introducir informacion personal o medica real.
-- [x] Etiquetar pacientes, metricas, signos vitales, ECG, alertas y reportes como datos sinteticos o simulados.
-- [x] Actualizar titulos y metadatos para incluir el contexto de demo.
-- [x] Reemplazar hospital, usuario y rol por identidades ficticias de demostracion.
-- [x] Retirar afirmaciones de datos vivos, actualizacion automatica, modelos nominales, IA real y envio de informacion.
+- `currentSnapshot` representa exclusivamente el estado sintético actual de la sesión local.
+- `historicalFixture` representa períodos históricos sintéticos, inmutables y versionados.
+- El snapshot no se usa para inventar llegadas, altas, series, tendencias o comparaciones.
+- Los fixtures históricos usan rangos fijos y no dependen de `Date.now()` ni del reloj del equipo.
+- Los reportes PDF y CSV se generan localmente en el navegador desde un mismo modelo de reporte.
+- La programación de reportes continúa siendo una simulación local claramente etiquetada.
+- Las analíticas, los reportes y sus descargas no realizan solicitudes clínicas ni añaden persistencia.
 
-### Simulaciones locales
+## Fase 3 - Consolidación, analíticas y reportes
 
-- [x] Crear dialogo reutilizable para confirmar acciones simuladas.
-- [x] Mostrar resultado local persistente que indique que no se envio ninguna alerta ni se modifico una historia clinica.
-- [x] Simular ayuda urgente en kiosco con instrucciones para contactar directamente al personal.
-- [x] Simular validacion de prioridad, aceptacion ESI, override y escalamiento en triaje.
-- [x] Simular reconocimiento de alertas, filtros, alta de paciente y apertura de resumen en ER.
-- [x] Simular cambio de periodo, programacion y exportacion de reportes en analiticas.
-- [x] Asegurar que los controles simulados no realizan solicitudes de red, no guardan datos clinicos y no solicitan microfono.
+### F3.0 - Reconciliar requisitos históricos diferidos
 
-### Kiosco seguro
+- [x] Completar lectura en voz alta con pausa, reanudación, selección de una voz compatible con el idioma y fallback observable.
+- [x] Ampliar las pruebas de lectura en voz alta para inicio, pausa, reanudación, detención, incompatibilidad, cambio de idioma y error.
+- [x] Retirar la búsqueda global deshabilitada de `AppShell`; la búsqueda funcional continuará en ER.
+- [x] Mostrar por separado el texto libre y los síntomas seleccionados en la revisión efímera del kiosco, sin persistirlos.
+- [x] Registrar el actor ficticio de demostración al reconocer una alerta.
+- [x] Etiquetar signos vitales, ECG y recomendación con procedencia y antigüedad sintéticas explícitas.
+- [x] Completar el panel de razonamiento de triaje con explicación, entradas, limitaciones y carácter simulado.
+- [x] Documentar que el alta ER crea un escenario predefinido y no ofrece entrada clínica o identificable libre.
 
-- [x] Desactivar captura de voz falsa y retirar indicadores de escucha o transcripciones inventadas.
-- [x] Marcar lectura en voz alta como no disponible hasta la fase 1.
-- [x] Permitir seleccionar sintomas localmente como parte de la simulacion.
-- [x] Mantener la escala de dolor como demostracion sin derivar prioridad clinica.
-- [x] Etiquetar cola, espera y prioridad como valores predefinidos de demostracion.
-- [x] Hacer que finalizar reinicie el estado local del kiosco.
+### F3.1 - Contratos y procedencia analítica
 
-### Datos y contenido
+- [x] Crear tipos discriminados para `currentSnapshot` y `historicalFixture`.
+- [x] Incluir en el histórico `schemaVersion`, `fixtureId`, `fixtureVersion`, `isSynthetic`, zona horaria, fecha de anclaje y rangos exactos.
+- [x] Mantener la versión del fixture histórico independiente de la versión de `localStorage`.
+- [x] Impedir por tipos que un snapshot actual contenga series temporales, tendencias o comparaciones históricas.
+- [x] Mantener códigos y nombres internos independientes del idioma.
+- [x] Validar los contratos históricos en runtime y rechazar versiones desconocidas o datos incoherentes.
 
-- [x] Unificar el caso principal como `Demo Patient 01` / `DEMO-0001` en kiosco, triaje y ER.
-- [x] Alinear ESI, alergias, dolor, estado y ubicacion del caso principal.
-- [x] Hacer coincidir los KPIs y alertas del ER con los fixtures visibles.
-- [x] Sustituir estados, sintomas, zonas, niveles ESI y acciones por codigos no traducibles en la logica.
-- [x] Actualizar README con limites, funciones simuladas y uso bilingue de la demo.
+### F3.2 - Fixtures históricos versionados
 
-### Verificacion de fase 0
+- [x] Crear fixtures sintéticos para día, semana, mes y año hasta la fecha.
+- [x] Definir para cada período un rango actual y un rango anterior comparable, ambos fijos.
+- [x] Modelar buckets con llegadas, altas, casos críticos, suma de espera y cantidad de observaciones.
+- [x] Incluir distribución ESI histórica solo cuando sus totales cuadren con los encuentros del período.
+- [x] Verificar que los buckets estén ordenados, no se solapen y pertenezcan al rango declarado.
+- [x] Rechazar fechas inválidas, rangos invertidos, valores negativos y totales incoherentes.
+- [x] Mantener los fixtures inmutables, sin identificadores personales y fuera de `localStorage`.
 
-- [x] Revisar las rutas `/`, `/kiosk`, `/triage`, `/er` y `/admin` en espanol e ingles.
-- [x] Confirmar que cambiar idioma conserva el estado local de la ruta.
-- [x] Confirmar que el idioma persiste tras recargar.
-- [x] Confirmar que no hay avisos de hidratacion SSR.
-- [x] Verificar que no se solicita permiso de microfono ni se hacen solicitudes clinicas.
-- [x] Verificar que cada control habilitado tiene un resultado observable.
-- [x] Ejecutar `npm run lint`, `npm run check`, `npx tsc --noEmit` y `npm run build`.
+### F3.3 - Selectores del snapshot y del histórico
 
-## Fase 1 - Kiosco y datos compartidos
+- [ ] Derivar del snapshot pacientes presentes, críticos, espera media, capacidad, saturación, distribución ESI y ocupación por zona.
+- [ ] Reutilizar las mismas fórmulas de snapshot en resumen, ER y analíticas.
+- [ ] Excluir esperas desconocidas del denominador y definir los casos vacío y sobre capacidad.
+- [ ] Actualizar el snapshot al crear un escenario de kiosco, añadir un escenario ER, reconocer una alerta o cambiar ESI.
+- [ ] Derivar llegadas, altas, críticos, espera, series y comparaciones exclusivamente desde el fixture histórico seleccionado.
+- [ ] Calcular la espera histórica como promedio ponderado por observaciones.
+- [ ] Separar `direction` (`up`, `down`, `flat`) de `impact` (`positive`, `negative`, `neutral`).
+- [ ] Asegurar que cambiar el período histórico no modifique el snapshot y viceversa.
+- [ ] Evitar dependencias de locale, zona horaria implícita o reloj real dentro de los selectores.
 
-- [x] Implementar formulario del kiosco con React Hook Form y Zod.
-- [x] Validar cada paso y conservar datos al navegar o cambiar idioma; descartar el contenido escrito al recargar o finalizar.
-- [x] Implementar entrada de texto y seleccion de sintomas con accesibilidad completa.
-- [x] Corregir la escala de dolor de 0 a 10 y sus etiquetas.
-- [ ] Implementar captura de voz opcional con consentimiento, privacidad, fallbacks y control del usuario. La demo actual mantiene la captura desactivada.
-- [x] Crear modelo de dominio compartido y fixtures centralizados.
-- [x] Centralizar los datos de triaje del caso principal: alergias, medicacion, dolor, signos vitales, visitas y factores predefinidos.
-- [x] Asignar un escenario de triaje sintético tipado a todos los pacientes de fixtures y a los nuevos escenarios locales.
-- [x] Crear repositorio local con lectura, actualizacion y reinicio de datos sinteticos.
-- [x] Persistir datos de demostracion en `localStorage` con restauracion de estado inicial.
-- [x] Integrar el registro de demostracion del kiosco con los pacientes sinteticos del ER.
+### F3.4 - Pantalla de analíticas conectada
 
-## Cierre de fases 0 y 1 - Antes de fase 2
+- [ ] Conectar `/admin` con los pacientes de `DemoDataProvider`.
+- [ ] Separar visualmente "Snapshot sintético actual de la sesión" y "Período histórico sintético".
+- [ ] Hacer que el selector de período recalcule únicamente la sección histórica.
+- [ ] Mostrar ID, versión, rango y fecha de anclaje del fixture histórico.
+- [ ] Eliminar KPIs, series, porcentajes ESI, totales y zonas hardcodeadas de la ruta.
+- [ ] Mostrar únicamente zonas respaldadas por el dominio y sus capacidades compartidas.
+- [ ] Evitar presentar pacientes presentes como pacientes atendidos o datos locales como datos vivos.
+- [ ] Aplicar formatters con locale explícito a números, porcentajes, fechas, horas y duraciones.
+- [ ] Mantener SSR determinista y sin avisos de hidratación.
 
-### Privacidad, voz y sesion de kiosco
+### F3.5 - Gráficas y tablas equivalentes
 
-- [x] Corregir el contrato de privacidad: eliminar datos identificables libres o documentar de forma visible la persistencia local, su alcance y sus limites.
-- [x] Añadir expiracion, borrado global y limpieza inmediata de los datos del kiosco al completar, cancelar o abandonar una sesion compartida.
-- [x] Evitar etiquetar automaticamente como sinteticos los datos introducidos libremente por una persona.
-- [x] Desactivar temporalmente la captura de voz o implementar consentimiento previo, aviso de posible procesamiento externo, estados de permiso/error y compatibilidad por navegador.
-- [x] Mantener la captura de voz desactivada y corregir los estados de lectura: inicio, detencion, incompatibilidad y error.
+- [ ] Representar llegadas y altas históricas por bucket con ejes, unidades, escala y leyenda.
+- [ ] Identificar explícitamente los minutos y el período en la visualización de espera histórica.
+- [ ] Derivar distribución ESI y ocupación por zona desde el snapshot actual.
+- [ ] Añadir título, descripción y resumen textual a cada gráfica.
+- [ ] Proporcionar una tabla de datos equivalente para cada gráfica significativa.
+- [ ] Manejar distribución vacía y porcentajes con total cero.
+- [ ] Exponer conteo, capacidad y saturación mediante semántica de progreso apropiada.
+- [ ] No depender solo del color o la dirección de un icono para comunicar tendencias.
+- [ ] Marcar SVG decorativos correctamente y respetar `prefers-reduced-motion`.
 
-### Modelo, persistencia y coherencia de datos
+### F3.6 - Modelo común de reportes
 
-- [x] Completar el modelo compartido con identidad de demo, episodio, sintomas, dolor, alergias, observaciones, ESI, alertas, decisiones y ubicacion.
-- [x] Definir un contrato kiosco a ER que conserve los datos sinteticos permitidos y aplique de forma explicita los valores predefinidos del escenario.
-- [x] Validar en runtime y versionar los datos de `localStorage`; manejar datos vacios, corruptos, incompatibles, cuota agotada y almacenamiento bloqueado.
-- [x] Eliminar datos clinicos duplicados de triaje y preparar la fuente compartida para la futura ruta por paciente.
-- [x] Derivar KPIs, alertas y metricas desde la misma fuente de datos o declarar explicitamente que cada pantalla es un snapshot estatico.
+- [ ] Crear constructores separados para reportes de snapshot e históricos.
+- [ ] Producir un modelo común con procedencia, locale, advertencia de demo, resumen y secciones tabulares.
+- [ ] Capturar una copia del snapshot en el momento de solicitar la descarga.
+- [ ] Conservar en reportes históricos el fixture, versión, rango y granularidad seleccionados.
+- [ ] Evitar que PDF y CSV recalculen métricas de forma independiente.
+- [ ] Rechazar la generación cuando la fuente no esté marcada como sintética.
+- [ ] No presentar la hora de generación como hora de observación clínica.
 
-### Internacionalizacion, responsive y accesibilidad
+### F3.7 - Descargas CSV
 
-- [x] Resolver el singleton mutable de i18n durante SSR mediante instancias aisladas por arbol de renderizado.
-- [x] Verificar hidratacion concurrente en espanol e ingles con un entorno SSR de integracion.
-- [x] Localizar metadatos, titulos de rutas, fixtures codificados, formatos regionales y contenidos aun hardcodeados.
-- [x] Implementar navegacion movil accesible antes de ampliar las vistas de personal; revisar 320, 375, 768 y 1024 px.
-- [x] Corregir el aviso de demo superpuesto por la cabecera del kiosco en movil.
-- [x] Completar el patron modal accesible: atrapar y restaurar foco, impedir interaccion con el fondo y bloquear scroll cuando corresponda.
-- [x] Corregir contraste de niveles ESI, foco visible, anuncios de cambio de paso y alternativas accesibles para graficas.
+- [ ] Generar CSV UTF-8 real para snapshot e histórico.
+- [ ] Aplicar escape compatible con RFC 4180 para comas, comillas y saltos de línea.
+- [ ] Neutralizar valores de texto que puedan interpretarse como fórmulas de hoja de cálculo.
+- [ ] Incluir fuente, versión, período, sección, métrica, valor y unidad de forma inequívoca.
+- [ ] Localizar encabezados y etiquetas visibles sin traducir los códigos de dominio.
+- [ ] Crear nombres de archivo seguros que distingan fuente, locale y versión.
+- [ ] Generar la descarga con `Blob` y sin solicitudes de red.
 
-### Verificacion y trazabilidad
+### F3.8 - Descargas PDF
 
-- [x] Auditar y ajustar las casillas de fases 0 y 1 que solo se cumplian parcialmente.
-- [x] Definir `phase-tasks.md` como seguimiento vigente y `task.md` como catalogo historico de requisitos.
-- [x] Añadir pruebas unitarias iniciales para persistencia versionada, expiracion, rechazo de datos no sinteticos y contrato kiosco a ER.
-- [x] Añadir pruebas unitarias de validacion, persistencia, idioma, formatos y KPIs.
-- [x] Añadir pruebas de componentes y E2E del flujo kiosco a ER, en espanol e ingles, incluyendo limpieza de sesion y datos corruptos.
-- [x] Configurar CI para lint, check, TypeScript, pruebas, build, accesibilidad y responsive.
+- [ ] Añadir una librería PDF compatible con navegador, SSR y el entorno de despliegue.
+- [ ] Cargar la librería PDF de forma diferida al solicitar la descarga.
+- [ ] Generar un PDF válido para snapshot e histórico desde el modelo común.
+- [ ] Incluir título, idioma, aviso de demo, procedencia, versión, rango y métricas.
+- [ ] Representar correctamente caracteres españoles e ingleses.
+- [ ] Implementar paginación y encabezados de tabla cuando el contenido exceda una página.
+- [ ] Evitar acceso a `window` o `document` durante SSR.
+- [ ] Comprobar que el archivo tenga firma PDF y pueda abrirse con un lector estándar.
 
-## Fase 2 - ER y triaje por paciente
+### F3.9 - Centro de reportes funcional
 
-- [x] Parametrizar triaje por identificador de paciente.
-- [x] Ordenar pacientes por ESI, deterioro y tiempo de espera.
-- [x] Implementar busqueda y filtros ER sobre la fuente de datos compartida.
-- [x] Abrir el triaje del paciente desde la tabla ER.
-- [x] Derivar KPIs y alertas desde los datos sinteticos compartidos.
-- [x] Registrar decisiones locales de ESI, overrides y alertas reconocidas.
-- [x] Añadir estados de carga, vacio, error y datos desactualizados.
+- [ ] Permitir elegir reporte de snapshot o del período histórico seleccionado.
+- [ ] Ofrecer acciones separadas y accesibles para PDF y CSV.
+- [ ] Sustituir los textos y resultados de descarga simulada por descargas reales.
+- [ ] Anunciar éxito únicamente después de crear el archivo.
+- [ ] Mostrar errores de generación con `role="alert"` y permitir reintentar.
+- [ ] Revocar las URL creadas con `URL.createObjectURL`.
+- [ ] Implementar "Ver todos" como expansión o filtro real, o retirar el control.
+- [ ] Mantener "Programar" como simulación, sin crear tareas ni envíos reales.
 
-## Fase 3 - Analiticas, responsive y accesibilidad
+### F3.10 - Verificación de analíticas y reportes
 
-### Contrato de datos para analiticas
+- [ ] Añadir pruebas unitarias de contratos, validación de fixtures, límites numéricos y selectores.
+- [ ] Probar snapshot vacío, esperas desconocidas, sobre capacidad y distribución ESI vacía.
+- [ ] Probar períodos, promedio ponderado, tendencias y comparaciones históricas.
+- [ ] Demostrar que snapshot e histórico no se modifican entre sí.
+- [ ] Añadir pruebas de CSV para UTF-8, columnas, escape y neutralización de fórmulas.
+- [ ] Añadir pruebas de PDF para firma, metadatos, caracteres y número de páginas.
+- [ ] Verificar que PDF y CSV contengan la misma procedencia y métricas.
+- [ ] Añadir pruebas de componente bilingües para período, fuentes, formatos, éxito y error.
+- [ ] Añadir E2E bilingües para cambios de período y descargas PDF/CSV.
+- [ ] Confirmar que las descargas no realizan solicitudes HTTP ni escriben en `localStorage`.
+- [ ] Ampliar Axe, teclado y responsive a gráficas, tablas y centro de reportes.
 
-- El snapshot compartido actual permite derivar pacientes presentes, casos criticos, espera media, capacidad, saturacion, distribucion ESI y ocupacion por zona.
-- Llegadas y altas por periodo, series temporales, tendencias y comparaciones requieren fixtures historicos versionados o un registro de eventos sinteticos; no deben inferirse del snapshot actual.
-- Los reportes descargables deben indicar si representan el snapshot actual o un periodo historico sintetico y usar exclusivamente los contratos anteriores.
+### Criterios de cierre de Fase 3
 
-- [ ] Calcular metricas y graficas desde la fuente compartida.
-- [ ] Implementar reportes de demostracion descargables con datos sinteticos.
-- [x] Convertir `AppShell` en layout compartido y crear navegacion movil accesible.
-- [x] Adaptar kiosco, tabla ER, cabeceras y acciones a movil y tablet.
-- [x] Añadir labels, foco visible, semantica de alertas y nombres accesibles.
-- [x] Corregir contraste, movimiento reducido, objetivos tactiles y accesibilidad de graficas.
+- [ ] No quedan métricas, series, porcentajes o zonas analíticas hardcodeadas en `/admin`.
+- [ ] Snapshot e histórico están diferenciados en UI, tipos, selectores, pruebas y reportes.
+- [ ] PDF y CSV se descargan realmente en español e inglés y contienen solo datos sintéticos.
+- [ ] La programación es la única acción de reportes que permanece simulada.
+- [ ] Todos los controles visibles tienen un resultado observable y accesible.
+- [ ] `npm run lint`, `npm run check`, `npx tsc --noEmit`, `npm test`, `npm run build` y `npm run test:e2e` terminan correctamente.
 
 ## Fase 4 - Calidad y entrega
 
-- [x] Añadir pruebas unitarias de modelos, validaciones, traducciones y calculos.
-- [x] Añadir pruebas de componentes para kiosco, idioma y simulaciones.
-- [x] Añadir pruebas E2E bilingues del flujo kiosco, ER y triaje.
-- [x] Añadir pruebas de accesibilidad y responsive.
-- [x] Configurar CI para lint, check, TypeScript, pruebas y build.
-- [ ] Revisar configuracion de Biome, documentacion de Node y README final.
+### F4.1 - Configuración y endurecimiento
+
+- [ ] Revisar individualmente todas las reglas desactivadas en Biome.
+- [ ] Reactivar las reglas compatibles, priorizando botones, ARIA, variables sin uso y dependencias de hooks.
+- [ ] Justificar de forma granular cualquier excepción que deba permanecer.
+- [ ] Evitar nuevas supresiones globales para permitir el código de analíticas o reportes.
+- [ ] Eliminar de `tsconfig.json` la referencia a `eslint.config.js` si el archivo continúa inexistente.
+- [ ] Sustituir el nombre de paquete heredado de la plantilla por la identidad del proyecto.
+- [ ] Confirmar que la generación PDF diferida no aumenta innecesariamente el bundle inicial.
+
+### F4.2 - Revisión manual
+
+- [ ] Probar captura y lectura de voz en versiones reales de Chrome y Safari.
+- [ ] Revisar las rutas principales solo con teclado y confirmar foco visible y orden lógico.
+- [ ] Realizar una comprobación básica con lector de pantalla en kiosco, ER, triaje y analíticas.
+- [ ] Verificar zoom al 200% sin pérdida de contenido o funcionalidad.
+- [ ] Revisar 320, 375, 768 y 1024 px sin overflow documental ni acciones inaccesibles.
+- [ ] Abrir manualmente PDF y CSV de snapshot e histórico en español e inglés.
+- [ ] Confirmar que los cuatro tipos de archivo indican datos sintéticos, fuente y rango correctos.
+- [ ] Registrar fecha, navegador, plataforma, resultado e incidencias de la revisión.
+
+### F4.3 - Documentación final
+
+- [ ] Actualizar README para distinguir snapshot actual, fixtures históricos y reportes reales.
+- [ ] Documentar que PDF y CSV se generan localmente y no se cargan a un servidor.
+- [ ] Documentar que la programación de reportes continúa simulada.
+- [ ] Explicar qué datos contiene cada formato y cómo se identifica su procedencia.
+- [ ] Documentar que `localStorage` no conserva fixtures históricos ni archivos generados.
+- [ ] Mantener Node mínimo, `packageManager`, README y CI alineados.
+- [ ] Actualizar la trazabilidad de `task.md` después de cerrar Fases 3 y 4.
+- [ ] Confirmar que no quedan afirmaciones obsoletas sobre voz, analíticas o reportes.
+
+### F4.4 - Cierre integral
+
+- [ ] Ejecutar `npm ci` en un entorno limpio.
+- [ ] Ejecutar `npm run lint`.
+- [ ] Ejecutar `npm run check`.
+- [ ] Ejecutar `npx tsc --noEmit`.
+- [ ] Ejecutar `npm test`.
+- [ ] Ejecutar `npm run build`.
+- [ ] Ejecutar `npm run test:e2e`.
+- [ ] Confirmar que no hay solicitudes clínicas, cargas de reportes ni persistencia nueva.
+- [ ] Confirmar que todas las casillas se cerraron con evidencia automática o manual.
+
+## Orden de ejecución vigente
+
+1. Reconciliar los requisitos históricos diferidos de F3.0.
+2. Definir contratos y procedencia analítica.
+3. Crear y validar fixtures históricos.
+4. Implementar selectores de snapshot e histórico.
+5. Conectar `/admin` y completar sus gráficas accesibles.
+6. Crear el modelo común de reportes.
+7. Implementar CSV y PDF.
+8. Integrar el centro de reportes.
+9. Completar pruebas unitarias, de componente y E2E.
+10. Revisar Biome y configuración.
+11. Ejecutar revisión manual.
+12. Actualizar documentación y cerrar la entrega.
+
+## Historial de fases cerradas
+
+### Fase 0 - Demo segura y bilingüe
+
+- [x] Implementar infraestructura i18n aislada para español e inglés, selector y formatos regionales.
+- [x] Etiquetar el entorno, pacientes, métricas, alertas y acciones como demo sintética.
+- [x] Eliminar afirmaciones de datos vivos, IA real, monitorización, integración y envíos clínicos.
+- [x] Crear confirmaciones y feedback seguros para las simulaciones locales.
+- [x] Unificar el caso principal, códigos de dominio y fixtures visibles.
+- [x] Verificar rutas principales, persistencia del idioma, hidratación SSR y ausencia de solicitudes clínicas.
+
+### Fase 1 - Kiosco y datos compartidos
+
+- [x] Implementar formulario por pasos con React Hook Form y Zod.
+- [x] Conservar el borrador al navegar o cambiar idioma y descartarlo al recargar, cancelar o finalizar.
+- [x] Implementar texto, síntomas, dolor 0-10 y captura de voz opcional segura.
+- [x] Añadir consentimiento, aviso de procesamiento externo, permisos, fallbacks y limpieza de voz.
+- [x] Crear modelo de dominio, fixtures centralizados y repositorio local versionado.
+- [x] Persistir únicamente escenarios sintéticos permitidos y restaurar el estado inicial.
+- [x] Integrar el kiosco con pacientes sintéticos del ER sin persistir datos identificables libres.
+- [x] Verificar validación, privacidad, almacenamiento, idioma, accesibilidad y flujo bilingüe kiosco-ER.
+
+### Fase 2 - ER y triaje por paciente
+
+- [x] Parametrizar triaje por identificador y cargar el paciente compartido.
+- [x] Ordenar pacientes por ESI, deterioro y espera.
+- [x] Implementar búsqueda y filtros ER sobre la fuente compartida.
+- [x] Abrir triaje desde la tabla y registrar decisiones locales de ESI y alertas.
+- [x] Derivar KPIs y alertas ER desde pacientes sintéticos compartidos.
+- [x] Añadir estados de carga, vacío, error y datos desactualizados.
+
+### Calidad transversal completada
+
+- [x] Configurar CI para lint, check, TypeScript, pruebas, build, accesibilidad y responsive.
+- [x] Añadir pruebas unitarias de modelos, persistencia, validación, idioma, formatos y KPIs existentes.
+- [x] Añadir pruebas de componentes para kiosco, idioma, voz y simulaciones.
+- [x] Añadir E2E bilingües del flujo kiosco, ER y triaje.
+- [x] Añadir comprobaciones automatizadas de Axe y responsive en rutas principales.

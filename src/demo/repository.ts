@@ -2,8 +2,11 @@ import { z } from "zod";
 import {
   type AlertCode,
   allergyCodes,
+  type artifactSourceCodes,
   type DemoDecision,
   type DemoPatient,
+  demoActorCodes,
+  type EsiLevel,
   type KioskScenario,
   medicationCodes,
   symptomCodes,
@@ -15,7 +18,7 @@ import {
 
 export const demoPatientStorageKey = "medpriority-demo-patients-v1";
 export const demoPatientStorageDurationMs = 24 * 60 * 60 * 1000;
-const demoPatientStorageVersion = 5;
+const demoPatientStorageVersion = 6;
 
 export type DemoDataState = {
   patients: DemoPatient[];
@@ -53,7 +56,18 @@ const patientSchema = z.object({
         severity: z.enum(["low", "medium", "high"]),
       }),
     ),
-    vitalsObservedAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
+    recommendedLevel: z.union([
+      z.literal(1),
+      z.literal(2),
+      z.literal(3),
+      z.literal(4),
+      z.literal(5),
+    ]),
+    provenance: z.object({
+      vitals: provenanceSchema("predefinedVitalsFixture"),
+      ecg: provenanceSchema("illustrativeEcgFixture"),
+      recommendation: provenanceSchema("predefinedTriageFixture"),
+    }),
     visitDates: z.array(z.string().date()),
     factorCodes: z.array(z.enum(triageFactorCodes)),
     narrativeCode: z.enum(["cardiorespiratory", "general"]),
@@ -91,6 +105,7 @@ const decisionSchema = z.discriminatedUnion("type", [
     occurredAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
     type: z.literal("acknowledgeAlert"),
     alertCode: z.literal("critical"),
+    actorCode: z.enum(demoActorCodes),
   }),
 ]);
 
@@ -134,7 +149,29 @@ export function getActiveAlerts(patients: DemoPatient[], decisions: DemoDecision
   );
 }
 
-export function createGenericTriage(): DemoPatient["triage"] {
+function provenanceSchema(sourceCode: (typeof artifactSourceCodes)[number]) {
+  return z.object({
+    sourceCode: z.literal(sourceCode),
+    timestamp: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
+    syntheticAgeMinutes: z.number().int().nonnegative(),
+    isSynthetic: z.literal(true),
+  });
+}
+
+function createProvenance(
+  sourceCode: (typeof artifactSourceCodes)[number],
+  timestamp: string,
+  syntheticAgeMinutes: number,
+) {
+  return { sourceCode, timestamp, syntheticAgeMinutes, isSynthetic: true as const };
+}
+
+export function createGenericTriage(
+  recommendedLevel: EsiLevel = 3,
+  anchorTimestamp = "2026-08-01T14:42:00-07:00",
+): DemoPatient["triage"] {
+  const timestampBefore = (minutes: number) =>
+    new Date(Date.parse(anchorTimestamp) - minutes * 60_000).toISOString();
   return {
     allergyCodes: [],
     medications: [],
@@ -148,7 +185,12 @@ export function createGenericTriage(): DemoPatient["triage"] {
       { code: "temperature", value: "36.8", unit: "celsius", severity: "low" },
       { code: "gcs", value: "15", unit: "gcs", severity: "low" },
     ],
-    vitalsObservedAt: "2026-08-01T14:30:00-07:00",
+    recommendedLevel,
+    provenance: {
+      vitals: createProvenance("predefinedVitalsFixture", timestampBefore(12), 12),
+      ecg: createProvenance("illustrativeEcgFixture", timestampBefore(11), 11),
+      recommendation: createProvenance("predefinedTriageFixture", timestampBefore(10), 10),
+    },
     visitDates: [],
     factorCodes: [],
     narrativeCode: "general",
@@ -176,7 +218,7 @@ export function createKioskScenarioPatient(
     symptoms: scenario.symptoms,
     pain: scenario.pain,
     complaint: "kiosk",
-    triage: createGenericTriage(),
+    triage: createGenericTriage(3, arrivedAt),
     episode: createEpisode(id, arrivedAt, null),
     isSynthetic: true,
   };

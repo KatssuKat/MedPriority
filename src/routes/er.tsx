@@ -221,6 +221,13 @@ function ER() {
       </div>
       <SimulationDialog
         action={simulation}
+        description={
+          addingPatient
+            ? t("er:addDescription")
+            : acknowledgingAlerts
+              ? t("er:acknowledgeDescription")
+              : undefined
+        }
         onClose={() => {
           setSimulation(null);
           setAddingPatient(false);

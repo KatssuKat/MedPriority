@@ -5,7 +5,6 @@ import {
   Bell,
   LayoutDashboard,
   Menu,
-  Search,
   Stethoscope,
   Tablet,
 } from "lucide-react";
@@ -68,18 +67,6 @@ export function AppShell({ children, dense = false }: { children: ReactNode; den
           >
             <Menu className="size-5" aria-hidden="true" />
           </button>
-          <div className="relative hidden min-w-0 max-w-md flex-1 sm:block">
-            <Search
-              className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              aria-label={t("common:shell.search")}
-              disabled
-              placeholder={t("common:shell.search")}
-              className="w-full h-10 pl-9 pr-3 rounded-lg bg-muted/60 border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed"
-            />
-          </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground">
               <span className="size-2 rounded-full bg-priority-medium" aria-hidden="true" />{" "}

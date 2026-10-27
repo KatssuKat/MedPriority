@@ -1,5 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Activity, AlertTriangle, ChevronLeft, ChevronRight, User, Volume2 } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Mic,
+  MicOff,
+  Pause,
+  ShieldCheck,
+  Square,
+  User,
+  Volume2,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -9,6 +21,8 @@ import { SimulationDialog } from "@/components/SimulationDialog";
 import { useDemoData } from "@/demo/DemoDataProvider";
 import { symptomCodes } from "@/demo/domain";
 import { LanguageSelector } from "@/i18n/LanguageSelector";
+import { useReadAloud } from "@/kiosk/useReadAloud";
+import { useVoiceCapture } from "@/kiosk/useVoiceCapture";
 
 export const kioskSchema = z.object({
   fullName: z.string().trim().min(2),
@@ -38,14 +52,26 @@ export function Kiosk() {
   const [step, setStep] = useState(1);
   const [simulation, setSimulation] = useState<string | null>(null);
   const [simulated, setSimulated] = useState(false);
-  const [reading, setReading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [sessionCleared, setSessionCleared] = useState(false);
-  const [speechStatus, setSpeechStatus] = useState<"unavailable" | "error" | null>(null);
+  const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
+  const [voiceConsentChecked, setVoiceConsentChecked] = useState(false);
+  const [voiceConsentGranted, setVoiceConsentGranted] = useState(false);
+  const [voiceApplied, setVoiceApplied] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const painFirstRef = useRef<HTMLButtonElement>(null);
+  const symptomDescriptionRef = useRef<HTMLTextAreaElement>(null);
+  const voiceStartRef = useRef<HTMLButtonElement>(null);
+  const voiceStopRef = useRef<HTMLButtonElement>(null);
+  const voiceDiscardRef = useRef<HTMLButtonElement>(null);
+  const voiceTranscriptRef = useRef<HTMLTextAreaElement>(null);
+  const readAloudButtonRef = useRef<HTMLButtonElement>(null);
   const focusHeadingAfterRender = useRef(false);
   const { addKioskScenario } = useDemoData();
+  const locale = i18n.resolvedLanguage === "en" ? "en" : "es";
+  const voice = useVoiceCapture(locale);
+  const readAloud = useReadAloud(locale);
+  const previousVoiceStateRef = useRef(voice.state);
   const {
     register,
     watch,
@@ -58,12 +84,26 @@ export function Kiosk() {
     formState: { errors },
   } = useForm<KioskForm>({ resolver: zodResolver(kioskSchema), defaultValues: defaults });
   const values = watch();
+  const symptomDescriptionRegistration = register("symptomDescription");
 
   useEffect(() => {
     if (!focusHeadingAfterRender.current) return;
     focusHeadingAfterRender.current = false;
     headingRef.current?.focus();
   }, [step, submitted]);
+
+  useEffect(() => {
+    const previous = previousVoiceStateRef.current;
+    previousVoiceStateRef.current = voice.state;
+    if (previous === voice.state) return;
+
+    if (voice.state === "requesting") voiceDiscardRef.current?.focus();
+    if (voice.state === "listening") voiceStopRef.current?.focus();
+    if (voice.state === "idle" && previous !== "idle") {
+      if (voice.draftAvailable) voiceTranscriptRef.current?.focus();
+      else voiceStartRef.current?.focus();
+    }
+  }, [voice.draftAvailable, voice.state]);
 
   function errorFor(name: keyof KioskForm) {
     if (!errors[name]) return undefined;
@@ -84,26 +124,31 @@ export function Kiosk() {
         return;
       }
       clearErrors("symptomDescription");
+      voice.clear();
     }
     if (step === 3 && getValues("pain") === null) {
       setError("pain", { type: "manual" });
       requestAnimationFrame(() => painFirstRef.current?.focus());
       return;
     }
+    readAloud.stop();
     focusHeadingAfterRender.current = true;
     setSessionCleared(false);
     setStep((current) => Math.min(4, current + 1));
   }
 
   function resetDemo(announce = false) {
-    window.speechSynthesis?.cancel();
+    readAloud.stop();
+    voice.clear();
     reset(defaults);
     focusHeadingAfterRender.current = true;
     setStep(1);
     setSimulated(false);
-    setReading(false);
     setSubmitted(false);
-    setSpeechStatus(null);
+    setVoiceConsentOpen(false);
+    setVoiceConsentChecked(false);
+    setVoiceConsentGranted(false);
+    setVoiceApplied(false);
     setSessionCleared(announce);
   }
 
@@ -113,10 +158,16 @@ export function Kiosk() {
       symptoms: values.symptoms,
       pain: values.pain,
     });
+    readAloud.stop();
+    voice.clear();
     reset(defaults);
     focusHeadingAfterRender.current = true;
     setSubmitted(true);
     setSessionCleared(false);
+    setVoiceConsentOpen(false);
+    setVoiceConsentChecked(false);
+    setVoiceConsentGranted(false);
+    setVoiceApplied(false);
   }
 
   function toggleSymptom(code: (typeof symptomCodes)[number]) {
@@ -129,37 +180,60 @@ export function Kiosk() {
     clearErrors("symptomDescription");
   }
 
-  function toggleReadAloud() {
-    if (reading) {
-      window.speechSynthesis?.cancel();
-      setReading(false);
-      setSpeechStatus(null);
+  function requestVoiceCapture() {
+    readAloud.stop();
+    setVoiceApplied(false);
+    if (voiceConsentGranted) {
+      void voice.start();
       return;
     }
-    if (!("speechSynthesis" in window)) {
-      setSpeechStatus("unavailable");
-      return;
-    }
-    try {
-      const copy = [
+    setVoiceConsentChecked(false);
+    setVoiceConsentOpen(true);
+  }
+
+  function acceptVoiceConsent() {
+    if (!voiceConsentChecked) return;
+    readAloud.stop();
+    setVoiceConsentGranted(true);
+    setVoiceConsentOpen(false);
+    void voice.start();
+  }
+
+  function applyVoiceTranscript() {
+    const draft = voice.transcript.trim();
+    if (!draft) return;
+    const current = getValues("symptomDescription").trim();
+    setValue("symptomDescription", current ? `${current} ${draft}` : draft, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    clearErrors("symptomDescription");
+    voice.clear();
+    setVoiceApplied(true);
+    requestAnimationFrame(() => symptomDescriptionRef.current?.focus());
+  }
+
+  function readCurrentInstructions() {
+    const contentKey = submitted
+      ? "submissionComplete"
+      : (["identify", "symptoms", "pain", "review"] as const)[step - 1];
+    if (!contentKey) return;
+    const titleKey = `${contentKey}Title`;
+    const descriptionKey = `${contentKey}Description`;
+    readAloud.start(
+      [
         t("common:demo.kioskTitle"),
         t("common:demo.kioskDescription"),
-        t(`kiosk:steps.${step - 1}`),
-      ].join(". ");
-      const utterance = new SpeechSynthesisUtterance(copy);
-      utterance.lang = i18n.resolvedLanguage === "en" ? "en-US" : "es-ES";
-      utterance.onend = () => setReading(false);
-      utterance.onerror = () => {
-        setReading(false);
-        setSpeechStatus("error");
-      };
-      setSpeechStatus(null);
-      setReading(true);
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      setReading(false);
-      setSpeechStatus("error");
-    }
+        t(`kiosk:${titleKey}`),
+        t(`kiosk:${descriptionKey}`),
+      ].join(". "),
+    );
+  }
+
+  function handleReadAloud() {
+    if (readAloud.state === "idle") readCurrentInstructions();
+    else if (readAloud.state === "speaking") readAloud.pause();
+    else readAloud.resume();
   }
 
   const pain = values.pain;
@@ -192,25 +266,63 @@ export function Kiosk() {
         <div className="flex flex-wrap items-center gap-2">
           <LanguageSelector compact />
           <button
+            ref={readAloudButtonRef}
             type="button"
-            onClick={toggleReadAloud}
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm"
+            onClick={handleReadAloud}
+            disabled={voice.state !== "idle"}
+            aria-describedby={voice.state !== "idle" ? "read-aloud-disabled" : undefined}
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Volume2 className="size-4" aria-hidden="true" />
-            {reading ? t("kiosk:stopReading") : t("kiosk:readAloud")}
+            {readAloud.state === "speaking" ? (
+              <Pause className="size-4" aria-hidden="true" />
+            ) : (
+              <Volume2 className="size-4" aria-hidden="true" />
+            )}
+            {readAloud.state === "idle"
+              ? t("kiosk:readAloud")
+              : readAloud.state === "speaking"
+                ? t("kiosk:pauseReading")
+                : t("kiosk:resumeReading")}
           </button>
+          {readAloud.state !== "idle" && (
+            <button
+              type="button"
+              onClick={() => {
+                readAloud.stop();
+                requestAnimationFrame(() => readAloudButtonRef.current?.focus());
+              }}
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm"
+            >
+              <Square className="size-4" aria-hidden="true" />
+              {t("kiosk:stopReading")}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setSimulation(t("kiosk:emergencyTitle"))}
+            onClick={() => {
+              readAloud.stop();
+              voice.clear();
+              setSimulation(t("kiosk:emergencyTitle"));
+            }}
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground"
           >
             <AlertTriangle className="size-4" aria-hidden="true" />
             {t("kiosk:emergency")}
           </button>
         </div>
-        {speechStatus && (
+        {voice.state !== "idle" && (
+          <p id="read-aloud-disabled" className="sr-only">
+            {t("kiosk:speech.dictationActive")}
+          </p>
+        )}
+        {readAloud.usingDefaultVoice && (
+          <p className="w-full text-right text-sm text-muted-foreground" role="status">
+            {t("kiosk:speech.fallback")}
+          </p>
+        )}
+        {readAloud.error && (
           <p className="w-full text-right text-sm text-destructive" role="alert">
-            {t(`kiosk:speech.${speechStatus}`)}
+            {t(`kiosk:speech.${readAloud.error}`)}
           </p>
         )}
       </header>
@@ -323,13 +435,207 @@ export function Kiosk() {
                   {t("kiosk:symptomLabel")}
                 </span>
                 <textarea
-                  {...register("symptomDescription")}
+                  {...symptomDescriptionRegistration}
+                  ref={(element) => {
+                    symptomDescriptionRegistration.ref(element);
+                    symptomDescriptionRef.current = element;
+                  }}
                   id="symptom-description"
                   aria-describedby={errors.symptomDescription ? "symptoms-error" : undefined}
                   aria-invalid={Boolean(errors.symptomDescription)}
                   className="mt-2 h-36 w-full rounded-2xl border border-border bg-muted/40 p-4 text-lg focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </label>
+              <div className="mt-5 rounded-2xl border border-border bg-muted/30 p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <Mic className="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h2 className="text-base font-semibold">{t("kiosk:voice.title")}</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {t("kiosk:voice.description")}
+                      </p>
+                    </div>
+                  </div>
+                  {voice.supported === true && voice.state === "idle" && (
+                    <button
+                      ref={voiceStartRef}
+                      type="button"
+                      onClick={requestVoiceCapture}
+                      aria-expanded={voiceConsentOpen}
+                      aria-controls="voice-consent"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary bg-surface px-4 text-sm font-semibold text-primary"
+                    >
+                      <Mic className="size-4" aria-hidden="true" />
+                      {voice.draftAvailable ? t("kiosk:voice.restart") : t("kiosk:voice.start")}
+                    </button>
+                  )}
+                  {voice.supported === true && voice.state !== "idle" && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        ref={voiceStopRef}
+                        type="button"
+                        onClick={voice.stop}
+                        disabled={voice.state !== "listening"}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+                      >
+                        <MicOff className="size-4" aria-hidden="true" />
+                        {t("kiosk:voice.stop")}
+                      </button>
+                      <button
+                        ref={voiceDiscardRef}
+                        type="button"
+                        onClick={() => {
+                          voice.clear();
+                          setVoiceApplied(false);
+                        }}
+                        className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold"
+                      >
+                        {t("kiosk:voice.discard")}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {voice.supported === null && (
+                  <p className="mt-3 text-sm text-muted-foreground" role="status">
+                    {t("kiosk:voice.checking")}
+                  </p>
+                )}
+                {voice.supported === false && (
+                  <p className="mt-3 text-sm text-muted-foreground" role="status">
+                    {t("kiosk:voice.unavailable")}
+                  </p>
+                )}
+
+                {voiceConsentOpen && (
+                  <div
+                    id="voice-consent"
+                    className="mt-4 rounded-xl border border-info/40 bg-info/10 p-4"
+                    role="region"
+                    aria-labelledby="voice-consent-title"
+                  >
+                    <div className="flex gap-3">
+                      <ShieldCheck
+                        className="mt-0.5 size-5 shrink-0 text-info"
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <h3 id="voice-consent-title" className="font-semibold">
+                          {t("kiosk:voice.consentTitle")}
+                        </h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {t("kiosk:voice.consentDescription")}
+                        </p>
+                        <p className="mt-2 text-sm font-medium">{t("kiosk:voice.localOnly")}</p>
+                      </div>
+                    </div>
+                    <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={voiceConsentChecked}
+                        onChange={(event) => setVoiceConsentChecked(event.target.checked)}
+                        className="mt-0.5 size-5 rounded border-border accent-primary"
+                      />
+                      <span>{t("kiosk:voice.consentLabel")}</span>
+                    </label>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={acceptVoiceConsent}
+                        disabled={!voiceConsentChecked}
+                        className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                      >
+                        {t("kiosk:voice.confirmConsent")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVoiceConsentOpen(false);
+                          setVoiceConsentChecked(false);
+                          requestAnimationFrame(() => voiceStartRef.current?.focus());
+                        }}
+                        className="min-h-11 rounded-xl border border-border bg-surface px-4 text-sm font-semibold"
+                      >
+                        {t("common:actions.cancel")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {(voice.state !== "idle" || voice.error || voice.permission !== "unknown") && (
+                  <div className="mt-4 space-y-1 text-sm">
+                    <p
+                      className={voice.error ? "text-destructive" : "text-muted-foreground"}
+                      role={voice.error ? "alert" : "status"}
+                      aria-atomic="true"
+                    >
+                      {voice.error
+                        ? t(`kiosk:voice.errors.${voice.error}`)
+                        : t(`kiosk:voice.status.${voice.state}`)}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {t(`kiosk:voice.permission.${voice.permission}`)}
+                    </p>
+                  </div>
+                )}
+
+                {voice.draftAvailable && (
+                  <div className="mt-4">
+                    <label className="block" htmlFor="voice-transcript">
+                      <span className="text-sm font-medium">
+                        {t("kiosk:voice.transcriptLabel")}
+                      </span>
+                      <textarea
+                        ref={voiceTranscriptRef}
+                        id="voice-transcript"
+                        value={voice.transcript}
+                        onChange={(event) => voice.setTranscript(event.target.value)}
+                        readOnly={voice.state !== "idle"}
+                        aria-describedby="voice-transcript-help"
+                        className="mt-2 h-28 w-full rounded-xl border border-border bg-surface p-3 text-base read-only:opacity-70 focus:outline-none focus:ring-2 focus:ring-ring"
+                      />
+                    </label>
+                    <p id="voice-transcript-help" className="mt-2 text-sm text-muted-foreground">
+                      {t(
+                        voice.state === "idle"
+                          ? "kiosk:voice.transcriptHelp"
+                          : "kiosk:voice.liveTranscriptHelp",
+                      )}
+                    </p>
+                    {voice.state === "idle" && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={applyVoiceTranscript}
+                          disabled={!voice.transcript.trim()}
+                          className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                        >
+                          {t("kiosk:voice.apply")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            voice.clear();
+                            setVoiceApplied(false);
+                            requestAnimationFrame(() => voiceStartRef.current?.focus());
+                          }}
+                          className="min-h-11 rounded-xl border border-border bg-surface px-4 text-sm font-semibold"
+                        >
+                          {t("kiosk:voice.discardTranscript")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {voiceApplied && (
+                  <p className="mt-3 text-sm text-success" role="status">
+                    {t("kiosk:voice.applied")}
+                  </p>
+                )}
+              </div>
               {errorFor("symptomDescription") && (
                 <p id="symptoms-error" className="mt-2 text-sm text-destructive" role="alert">
                   {errorFor("symptomDescription")}
@@ -423,17 +729,41 @@ export function Kiosk() {
               </div>
               <div className="mt-8 rounded-2xl border border-border bg-muted/40 p-5">
                 <div className="text-sm font-medium">{t("kiosk:summary")}</div>
-                <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-                  <li>{values.reason}</li>
-                  <li>
-                    {pain}/10 · {painLabel}
-                  </li>
-                  <li>
-                    {values.symptoms.map((code) => t(`kiosk:symptoms.${code}`)).join(", ") ||
-                      values.symptomDescription}
-                  </li>
-                  <li>{t("kiosk:noAllergies")}</li>
-                </ul>
+                <dl className="mt-3 grid gap-3 text-sm">
+                  <div>
+                    <dt className="font-medium text-foreground">
+                      {t("kiosk:reviewFields.reason")}
+                    </dt>
+                    <dd className="mt-1 break-words text-muted-foreground">{values.reason}</dd>
+                  </div>
+                  {values.symptomDescription && (
+                    <div>
+                      <dt className="font-medium text-foreground">
+                        {t("kiosk:reviewFields.writtenSymptoms")}
+                      </dt>
+                      <dd className="mt-1 break-words text-muted-foreground">
+                        {values.symptomDescription}
+                      </dd>
+                    </div>
+                  )}
+                  {values.symptoms.length > 0 && (
+                    <div>
+                      <dt className="font-medium text-foreground">
+                        {t("kiosk:reviewFields.selectedSymptoms")}
+                      </dt>
+                      <dd className="mt-1 break-words text-muted-foreground">
+                        {values.symptoms.map((code) => t(`kiosk:symptoms.${code}`)).join(", ")}
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt className="font-medium text-foreground">{t("kiosk:reviewFields.pain")}</dt>
+                    <dd className="mt-1 text-muted-foreground">
+                      {pain}/10 · {painLabel}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-sm text-muted-foreground">{t("kiosk:noAllergies")}</p>
               </div>
             </section>
           )}
@@ -463,6 +793,8 @@ export function Kiosk() {
               <button
                 type="button"
                 onClick={() => {
+                  readAloud.stop();
+                  if (step === 2) voice.clear();
                   focusHeadingAfterRender.current = true;
                   setSessionCleared(false);
                   setStep((current) => Math.max(1, current - 1));

@@ -94,6 +94,7 @@ export function DemoDataProvider({ children }: { children: React.ReactNode }) {
   function addSamplePatient() {
     const number = patients.length + 1;
     const id = `DEMO-ADDED-${number}`;
+    const arrivedAt = new Date().toISOString();
     persistRequested.current = true;
     setPatients((current) => [
       {
@@ -106,12 +107,12 @@ export function DemoDataProvider({ children }: { children: React.ReactNode }) {
         status: "waiting",
         waitMinutes: 0,
         bay: null,
-        arrivedAt: new Date().toISOString(),
+        arrivedAt,
         zone: "trauma",
         symptoms: [],
         complaint: "added",
-        triage: createGenericTriage(),
-        episode: createEpisode(id, new Date().toISOString(), null),
+        triage: createGenericTriage(3, arrivedAt),
+        episode: createEpisode(id, arrivedAt, null),
         isSynthetic: true,
       },
       ...current,
@@ -121,7 +122,11 @@ export function DemoDataProvider({ children }: { children: React.ReactNode }) {
   function acceptEsi(patientId: string) {
     const patient = getPatientById(patients, patientId);
     if (!patient) return;
+    const level = patient.triage.recommendedLevel;
     persistRequested.current = true;
+    setPatients((current) =>
+      current.map((entry) => (entry.id === patientId ? { ...entry, level } : entry)),
+    );
     setDecisions((current) => [
       ...current,
       {
@@ -130,7 +135,7 @@ export function DemoDataProvider({ children }: { children: React.ReactNode }) {
         episodeId: patient.episode.id,
         occurredAt: new Date().toISOString(),
         type: "acceptEsi",
-        level: patient.level,
+        level,
       },
     ]);
   }
@@ -160,6 +165,7 @@ export function DemoDataProvider({ children }: { children: React.ReactNode }) {
   function acknowledgeAlerts() {
     const alerts = getActiveAlerts(patients, decisions);
     if (alerts.length === 0) return;
+    const occurredAt = new Date().toISOString();
     persistRequested.current = true;
     setDecisions((current) => [
       ...current,
@@ -167,9 +173,10 @@ export function DemoDataProvider({ children }: { children: React.ReactNode }) {
         id: `DEC-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
         patientId: patient.id,
         episodeId: patient.episode.id,
-        occurredAt: new Date().toISOString(),
+        occurredAt,
         type: "acknowledgeAlert" as const,
         alertCode: "critical" as const,
+        actorCode: "demoUser" as const,
       })),
     ]);
   }

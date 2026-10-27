@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 import { AppShell } from "@/components/AppShell";
 import { SimulationDialog } from "@/components/SimulationDialog";
 import { useDemoData } from "@/demo/DemoDataProvider";
-import type { DemoDecision, EsiLevel, VitalCode } from "@/demo/domain";
+import type { DemoArtifactProvenance, DemoDecision, EsiLevel, VitalCode } from "@/demo/domain";
 import { getPatientById } from "@/demo/repository";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatMinutes, formatTime } from "@/i18n/format";
@@ -50,6 +50,7 @@ export function Triage({ patientId }: { patientId: string }) {
   const [overrideLevel, setOverrideLevel] = useState<EsiLevel>(3);
   const [overrideReason, setOverrideReason] = useState("");
   const [overrideError, setOverrideError] = useState(false);
+  const [reasoningOpen, setReasoningOpen] = useState(false);
   const [result, setResult] = useState(false);
   const locale = (i18n.resolvedLanguage === "en" ? "en" : "es") as Locale;
   const patient = getPatientById(patients, patientId);
@@ -81,7 +82,11 @@ export function Triage({ patientId }: { patientId: string }) {
   const patientDecisions = decisions.filter(
     (decision) => decision.episodeId === patient.episode.id,
   );
-  const isHighPriority = patient.level <= 2;
+  const alertAcknowledged = patientDecisions.some(
+    (decision) => decision.type === "acknowledgeAlert",
+  );
+  const recommendedLevel = triage.recommendedLevel;
+  const isHighPriority = recommendedLevel <= 2;
 
   return (
     <AppShell>
@@ -126,9 +131,7 @@ export function Triage({ patientId }: { patientId: string }) {
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{t("triage:vitals")}</h2>
-              <span className="text-xs text-muted-foreground">
-                {t("triage:vitalTime", { time: formatTime(triage.vitalsObservedAt, locale) })}
-              </span>
+              <ArtifactProvenance provenance={triage.provenance.vitals} locale={locale} />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {triage.vitals.map((vital) => (
@@ -161,6 +164,7 @@ export function Triage({ patientId }: { patientId: string }) {
                   d="M0 40 L60 40 L78 20 L84 60 L90 10 L96 70 L102 40 L160 40 L178 28 L184 52 L190 40 L260 40 L278 20 L284 60 L290 10 L296 70 L302 40 L360 40 L378 28 L384 52 L390 40 L460 40 L478 20 L484 60 L490 10 L496 70 L502 40 L600 40"
                 />
               </svg>
+              <ArtifactProvenance provenance={triage.provenance.ecg} locale={locale} />
             </div>
           </div>
 
@@ -184,7 +188,7 @@ export function Triage({ patientId }: { patientId: string }) {
                 </p>
                 <div className="mt-2 flex items-baseline gap-3">
                   <div className="text-3xl font-semibold">
-                    {t("triage:level", { level: patient.level })}
+                    {t("triage:level", { level: recommendedLevel })}
                   </div>
                   {isHighPriority && (
                     <span className="text-sm font-medium text-foreground">
@@ -205,16 +209,17 @@ export function Triage({ patientId }: { patientId: string }) {
                     </span>
                   ))}
                 </div>
+                <ArtifactProvenance provenance={triage.provenance.recommendation} locale={locale} />
               </div>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
               <Action
                 icon={ShieldCheck}
                 primary
-                label={t("triage:accept", { level: patient.level })}
+                label={t("triage:accept", { level: recommendedLevel })}
                 onClick={() => {
                   setPendingDecision("acceptEsi");
-                  setSimulation(t("triage:accept", { level: patient.level }));
+                  setSimulation(t("triage:accept", { level: recommendedLevel }));
                 }}
               />
               <Action
@@ -227,10 +232,75 @@ export function Triage({ patientId }: { patientId: string }) {
                 }}
               />
               <Action
-                label={t("triage:reasoning")}
-                onClick={() => setSimulation(t("triage:reasoning"))}
+                label={t(reasoningOpen ? "triage:hideReasoning" : "triage:reasoning")}
+                onClick={() => setReasoningOpen((current) => !current)}
+                expanded={reasoningOpen}
+                controls="triage-reasoning-panel"
               />
             </div>
+            {reasoningOpen && (
+              <section
+                id="triage-reasoning-panel"
+                className="mt-5 rounded-xl border border-border bg-surface/80 p-5"
+                aria-labelledby="triage-reasoning-title"
+              >
+                <h3 id="triage-reasoning-title" className="text-lg font-semibold">
+                  {t("triage:reasoningPanel.title")}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t("triage:reasoningPanel.description")}
+                </p>
+                <div className="mt-5 grid gap-5 md:grid-cols-2">
+                  <div>
+                    <h4 className="font-semibold">{t("triage:reasoningPanel.explanation")}</h4>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {t(`triage:narratives.${triage.narrativeCode}`)}
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold">{t("triage:reasoningPanel.inputs")}</h4>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                      <li>
+                        {t("triage:reasoningPanel.inputLabels.symptoms")}:{" "}
+                        {patient.symptoms.length > 0
+                          ? patient.symptoms.map((code) => t(`kiosk:symptoms.${code}`)).join(", ")
+                          : t("triage:noneRecorded")}
+                      </li>
+                      <li>
+                        {t("triage:reasoningPanel.inputLabels.pain")}:{" "}
+                        {patient.pain === undefined
+                          ? t("triage:noneRecorded")
+                          : `${patient.pain}/10`}
+                      </li>
+                      <li>
+                        {t("triage:reasoningPanel.inputLabels.onset")}:{" "}
+                        {formatMinutes(triage.onsetMinutes, locale)}
+                      </li>
+                      <li>
+                        {t("triage:reasoningPanel.inputLabels.vitals", {
+                          count: triage.vitals.length,
+                        })}
+                      </li>
+                      {triage.factorCodes.map((code) => (
+                        <li key={code}>{t(`triage:factors.${code}`)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="md:col-span-2">
+                    <h4 className="font-semibold">{t("triage:reasoningPanel.limitations")}</h4>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                      <li>{t("triage:reasoningPanel.limitationsList.predefined")}</li>
+                      <li>{t("triage:reasoningPanel.limitationsList.noAi")}</li>
+                      <li>{t("triage:reasoningPanel.limitationsList.noMonitoring")}</li>
+                      <li>{t("triage:reasoningPanel.limitationsList.noClinicalUse")}</li>
+                    </ul>
+                  </div>
+                </div>
+                <p className="mt-5 rounded-lg bg-priority-medium/15 p-3 text-sm font-medium">
+                  {t("triage:reasoningPanel.notice")}
+                </p>
+              </section>
+            )}
             {overrideOpen && (
               <form
                 className="mt-5 grid gap-3 rounded-xl border border-border bg-surface/80 p-4 sm:grid-cols-[auto_1fr_auto]"
@@ -309,7 +379,7 @@ export function Triage({ patientId }: { patientId: string }) {
         </section>
 
         <aside className="col-span-12 space-y-6 lg:col-span-4">
-          {patient.episode.alertCode && (
+          {patient.episode.alertCode && !alertAcknowledged && (
             <div
               className="rounded-2xl border border-destructive/40 bg-destructive/5 p-5"
               role="region"
@@ -379,6 +449,13 @@ export function Triage({ patientId }: { patientId: string }) {
                     {decision.type === "overrideEsi" && (
                       <p className="mt-1 text-muted-foreground">{decision.reason}</p>
                     )}
+                    {decision.type === "acknowledgeAlert" && (
+                      <p className="mt-1 text-muted-foreground">
+                        {t("triage:decisionActor", {
+                          actor: t(`common:actors.${decision.actorCode}`),
+                        })}
+                      </p>
+                    )}
                     <div className="mt-1 text-xs text-muted-foreground">
                       {formatTime(decision.occurredAt, locale)}
                     </div>
@@ -429,20 +506,52 @@ function Action({
   label,
   onClick,
   primary = false,
+  expanded,
+  controls,
 }: {
   icon?: LucideIcon;
   label: string;
   onClick: () => void;
   primary?: boolean;
+  expanded?: boolean;
+  controls?: string;
 }) {
   return (
     <button
       onClick={onClick}
+      aria-expanded={expanded}
+      aria-controls={controls}
       className={`inline-flex h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium ${primary ? "bg-primary text-primary-foreground" : "border border-border bg-surface"}`}
     >
       {Icon && <Icon className="size-4" aria-hidden="true" />}
       {label}
     </button>
+  );
+}
+
+function ArtifactProvenance({
+  provenance,
+  locale,
+}: {
+  provenance: DemoArtifactProvenance;
+  locale: Locale;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-2 text-xs text-muted-foreground">
+      <div>
+        {t("triage:provenance.source", {
+          source: t(`triage:sources.${provenance.sourceCode}`),
+        })}
+      </div>
+      <div>
+        <time dateTime={provenance.timestamp}>
+          {formatDate(provenance.timestamp, locale)} · {formatTime(provenance.timestamp, locale)}
+        </time>{" "}
+        ·{" "}
+        {t("triage:provenance.age", { age: formatMinutes(provenance.syntheticAgeMinutes, locale) })}
+      </div>
+    </div>
   );
 }
 

@@ -34,7 +34,27 @@ const patientFixtures: PatientFixture[] = [
         { code: "temperature", value: "37.2", unit: "celsius", severity: "low" },
         { code: "gcs", value: "15", unit: "gcs", severity: "low" },
       ],
-      vitalsObservedAt: "2026-08-01T14:38:00-07:00",
+      recommendedLevel: 2,
+      provenance: {
+        vitals: {
+          sourceCode: "predefinedVitalsFixture",
+          timestamp: "2026-08-01T14:38:00-07:00",
+          syntheticAgeMinutes: 4,
+          isSynthetic: true,
+        },
+        ecg: {
+          sourceCode: "illustrativeEcgFixture",
+          timestamp: "2026-08-01T14:39:00-07:00",
+          syntheticAgeMinutes: 3,
+          isSynthetic: true,
+        },
+        recommendation: {
+          sourceCode: "predefinedTriageFixture",
+          timestamp: "2026-08-01T14:40:00-07:00",
+          syntheticAgeMinutes: 2,
+          isSynthetic: true,
+        },
+      },
       visitDates: ["2025-03-12", "2024-11-04", "2024-08-21"],
       factorCodes: [
         "radiatingChestPain",
@@ -188,7 +208,7 @@ export const initialPatients: DemoPatient[] = patientFixtures.map((patient) => (
   ...patient,
   deterioration: patient.status === "critical" ? "active" : patient.level <= 2 ? "watch" : "none",
   pain: patient.pain ?? 0,
-  triage: patient.triage ?? createGenericTriage(),
+  triage: patient.triage ?? createGenericTriage(patient.level),
   episode: createEpisode(
     patient.id,
     patient.arrivedAt,

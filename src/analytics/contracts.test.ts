@@ -73,6 +73,7 @@ describe("analytics source contracts", () => {
       source: "currentSnapshot",
       isSynthetic: true,
       patients: initialPatients,
+      decisions: [],
     };
     const sources: AnalyticsSource[] = [snapshot, validFixture];
 

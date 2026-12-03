@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { CurrentSnapshot } from "@/analytics/contracts";
+import { createCurrentSnapshot } from "@/analytics/selectors";
 import type { DemoDecision, DemoPatient, EsiLevel, KioskScenario } from "./domain";
 import { initialPatients } from "./fixtures";
 import {
@@ -15,6 +17,7 @@ import {
 type DemoData = {
   patients: DemoPatient[];
   decisions: DemoDecision[];
+  currentSnapshot: CurrentSnapshot;
   activeAlerts: DemoPatient[];
   hydrated: boolean;
   dataStatus: "ready" | "restored" | "unavailable";
@@ -194,12 +197,14 @@ export function DemoDataProvider({ children }: { children: React.ReactNode }) {
   }
 
   const activeAlerts = getActiveAlerts(patients, decisions);
+  const currentSnapshot = createCurrentSnapshot(patients, decisions);
 
   return (
     <DemoDataContext.Provider
       value={{
         patients,
         decisions,
+        currentSnapshot,
         activeAlerts,
         hydrated,
         dataStatus,

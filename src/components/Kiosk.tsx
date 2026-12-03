@@ -13,7 +13,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { type UseFormRegisterReturn, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { DemoNotice } from "@/components/DemoNotice";
@@ -47,6 +47,8 @@ const defaults: KioskForm = {
   symptoms: [],
   pain: null,
 };
+
+const painLevels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export function Kiosk() {
   const { t, i18n } = useTranslation();
   const [step, setStep] = useState(1);
@@ -90,7 +92,7 @@ export function Kiosk() {
     if (!focusHeadingAfterRender.current) return;
     focusHeadingAfterRender.current = false;
     headingRef.current?.focus();
-  }, [step, submitted]);
+  });
 
   useEffect(() => {
     const previous = previousVoiceStateRef.current;
@@ -511,10 +513,9 @@ export function Kiosk() {
                 )}
 
                 {voiceConsentOpen && (
-                  <div
+                  <section
                     id="voice-consent"
                     className="mt-4 rounded-xl border border-info/40 bg-info/10 p-4"
-                    role="region"
                     aria-labelledby="voice-consent-title"
                   >
                     <div className="flex gap-3">
@@ -562,7 +563,7 @@ export function Kiosk() {
                         {t("common:actions.cancel")}
                       </button>
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {(voice.state !== "idle" || voice.error || voice.permission !== "unknown") && (
@@ -678,7 +679,7 @@ export function Kiosk() {
               >
                 <legend className="sr-only">{t("kiosk:painTitle")}</legend>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                  {Array.from({ length: 11 }).map((_, value) => (
+                  {painLevels.map((value) => (
                     <button
                       key={value}
                       ref={value === 0 ? painFirstRef : undefined}
@@ -854,11 +855,7 @@ function TextField({
 }: {
   label: string;
   error?: string;
-  registration: ReturnType<typeof useForm<KioskForm>>["register"] extends (
-    name: infer Name,
-  ) => infer Result
-    ? Result
-    : never;
+  registration: UseFormRegisterReturn;
   type?: "text" | "date" | "tel";
   autoComplete?: string;
   inputMode?: "tel";

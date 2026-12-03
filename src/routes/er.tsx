@@ -11,11 +11,12 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { createCurrentSnapshot, selectSnapshotMetrics } from "@/analytics/selectors";
 import { AppShell } from "@/components/AppShell";
 import { SimulationDialog } from "@/components/SimulationDialog";
 import { useDemoData } from "@/demo/DemoDataProvider";
 import type { DemoPatient, PatientStatus, ZoneCode } from "@/demo/domain";
-import { filterAndSortPatients, getErMetrics } from "@/demo/selectors";
+import { filterAndSortPatients } from "@/demo/selectors";
 import type { Locale } from "@/i18n/config";
 import { formatMinutes, formatPercent, formatTime } from "@/i18n/format";
 
@@ -35,6 +36,7 @@ function ER() {
   const { t, i18n } = useTranslation();
   const {
     patients,
+    decisions,
     activeAlerts,
     addSamplePatient,
     acknowledgeAlerts,
@@ -51,7 +53,7 @@ function ER() {
   const [result, setResult] = useState(false);
   const locale = (i18n.resolvedLanguage === "en" ? "en" : "es") as Locale;
   const visiblePatients = filterAndSortPatients(patients, { query, zone });
-  const metrics = getErMetrics(visiblePatients, zone);
+  const metrics = selectSnapshotMetrics(createCurrentSnapshot(visiblePatients, decisions), zone);
 
   return (
     <AppShell>
@@ -87,6 +89,7 @@ function ER() {
               />
             </label>
             <button
+              type="button"
               onClick={() => {
                 setAddingPatient(true);
                 setSimulation(t("er:add"));
@@ -96,6 +99,7 @@ function ER() {
               {t("er:add")}
             </button>
             <button
+              type="button"
               onClick={() => {
                 setResettingPatients(true);
                 setSimulation(t("er:reset"));
@@ -108,7 +112,7 @@ function ER() {
         </div>
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-          <Kpi icon={Users} label={t("er:kpis.inEd")} value={String(metrics.patientCount)} />
+          <Kpi icon={Users} label={t("er:kpis.inEd")} value={String(metrics.presentCount)} />
           <Kpi
             icon={AlertTriangle}
             label={t("er:kpis.critical")}
@@ -118,7 +122,11 @@ function ER() {
           <Kpi
             icon={Clock}
             label={t("er:kpis.wait")}
-            value={formatMinutes(Math.round(metrics.averageWait), locale)}
+            value={
+              metrics.averageWaitMinutes === null
+                ? "—"
+                : formatMinutes(Math.round(metrics.averageWaitMinutes), locale)
+            }
           />
           <Kpi
             icon={BedDouble}
@@ -150,9 +158,8 @@ function ER() {
         )}
 
         {activeAlerts.length > 0 && (
-          <div
+          <section
             className="flex flex-wrap items-center gap-4 rounded-2xl border border-destructive/40 bg-destructive/5 p-4"
-            role="region"
             aria-labelledby="er-alert-title"
           >
             <div className="flex size-10 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
@@ -165,6 +172,7 @@ function ER() {
               <div className="text-sm text-muted-foreground">{t("er:alertDescription")}</div>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setAcknowledgingAlerts(true);
                 setSimulation(t("er:acknowledge"));
@@ -173,7 +181,7 @@ function ER() {
             >
               {t("er:acknowledge")}
             </button>
-          </div>
+          </section>
         )}
 
         <p className="text-xs text-muted-foreground">{t("er:sort")}</p>

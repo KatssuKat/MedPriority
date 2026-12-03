@@ -21,23 +21,23 @@
     "rules": {
       "preset": "recommended",
       "correctness": {
-        "noUnusedVariables": "off",
-        "useExhaustiveDependencies": "off"
+        "noUnusedVariables": "error",
+        "useExhaustiveDependencies": "error"
       },
       "a11y": {
-        "noRedundantRoles": "off",
-        "noSvgWithoutTitle": "off",
-        "useAriaPropsForRole": "off",
-        "useButtonType": "off",
-        "useFocusableInteractive": "off",
-        "useSemanticElements": "off"
+        "noRedundantRoles": "error",
+        "noSvgWithoutTitle": "error",
+        "useAriaPropsForRole": "error",
+        "useButtonType": "error",
+        "useFocusableInteractive": "error",
+        "useSemanticElements": "error"
       },
       "security": {
-        "noDangerouslySetInnerHtml": "off"
+        "noDangerouslySetInnerHtml": "error"
       },
       "suspicious": {
-        "noArrayIndexKey": "off",
-        "noDocumentCookie": "off"
+        "noArrayIndexKey": "error",
+        "noDocumentCookie": "error"
       }
     }
   },

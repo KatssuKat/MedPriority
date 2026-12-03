@@ -21,15 +21,15 @@ Una fase cerrada no implica cumplimiento literal cuando una decisión posterior 
 |---|---|---|---|
 | Alcance de la demo (`SCOPE`) | Fase 0 | Aceptado | Ninguna. |
 | Seguridad y transparencia (`SAFE`) | Fase 0 | Aceptado | Ninguna. |
-| Internacionalización (`I18N`) | Fases 0, 1 y 3 | Aceptado con cambios | Localizar las nuevas analíticas de Fase 3. |
+| Internacionalización (`I18N`) | Fases 0, 1 y 3 | Aceptado | Analíticas y reportes están localizados en español e inglés. |
 | Kiosco (`KIOSK`) | Fases 1 y 3 | Aceptado con cambios | El borrador no persiste al recargar por el contrato de privacidad. |
-| Datos compartidos (`DATA`) | Fases 1 y 2 | Parcial | Las métricas de `/admin` y los históricos se completan en Fase 3. |
+| Datos compartidos (`DATA`) | Fases 1, 2 y 3 | Aceptado con cambios | Snapshot e históricos tienen contratos separados para no inferir historia desde el estado actual. |
 | Tablero ER (`ER`) | Fases 2 y 3 | Aceptado con cambios | Alta reducida a escenario predefinido sin campos libres. |
 | Triaje (`TRIAGE`) | Fases 2 y 3 | Aceptado | Procedencia, antigüedad, actor y razonamiento son explícitamente sintéticos. |
-| Analíticas y reportes (`ANALYTICS`) | Fase 3 | Abierto | Fixtures históricos, selectores, pantalla conectada y descargas PDF/CSV. |
+| Analíticas y reportes (`ANALYTICS`) | Fase 3 | Aceptado con cambios | PDF/CSV son reales; se retiró "View all" y solo la programación permanece simulada. |
 | Navegación y experiencia (`UX`) | Fase 3 | Aceptado | La búsqueda funcional pertenece al tablero ER; se retiró el control global inerte. |
-| Accesibilidad (`A11Y`) | Fases 3 y 4 | Parcial | Automatización amplia; falta evidencia manual final del nuevo alcance. |
-| Calidad y documentación (`QA`) | Fase 4 | Parcial | Analíticas/reportes, revisión de Biome y entrega final. |
+| Accesibilidad (`A11Y`) | Fases 3 y 4 | Aceptado | Automatización y revisión manual final completadas sin incidencias abiertas. |
+| Calidad y documentación (`QA`) | Fase 4 | Aceptado | Suite integral, audit de dependencias, documentación y revisión manual completados. |
 
 ## Decisiones posteriores
 

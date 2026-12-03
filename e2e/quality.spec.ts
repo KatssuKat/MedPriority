@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { initialPatients } from "../src/demo/fixtures";
@@ -52,6 +53,25 @@ const locales = {
   },
 } as const;
 
+const reportLocales = {
+  es: {
+    period: "Período histórico",
+    source: "Fuente del reporte",
+    csv: "Descargar CSV",
+    pdf: "Descargar PDF",
+    success: "Archivo creado y descarga iniciada",
+    csvHeader: "Código de fuente",
+  },
+  en: {
+    period: "Historical period",
+    source: "Report source",
+    csv: "Download CSV",
+    pdf: "Download PDF",
+    success: "File created and download started",
+    csvHeader: "Source code",
+  },
+} as const;
+
 async function gotoHydrated(page: import("@playwright/test").Page, path: string) {
   await page.goto(path);
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true", { timeout: 30_000 });
@@ -73,6 +93,41 @@ async function getHorizontalOverflow(page: import("@playwright/test").Page) {
         text: element.textContent?.trim().slice(0, 80),
       })),
   }));
+}
+
+async function verifyReportDownloads(
+  page: import("@playwright/test").Page,
+  copy: { csv: string; pdf: string; success: string; csvHeader: string },
+  fileNameBase: string,
+  sourceCode: "currentSnapshot" | "historicalFixture",
+  csvMarkers: readonly string[],
+) {
+  const [csvDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: copy.csv }).click(),
+  ]);
+  expect(csvDownload.suggestedFilename()).toBe(`${fileNameBase}.csv`);
+  const csvPath = await csvDownload.path();
+  expect(csvPath).toBeTruthy();
+  const csvBytes = await readFile(csvPath ?? "");
+  expect([...csvBytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  const csv = csvBytes.toString("utf8");
+  expect(csv).toContain(copy.csvHeader);
+  expect(csv).toContain(sourceCode);
+  for (const marker of csvMarkers) expect(csv).toContain(marker);
+  await expect(page.getByRole("status").last()).toContainText(copy.success);
+
+  const [pdfDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: copy.pdf }).click(),
+  ]);
+  expect(pdfDownload.suggestedFilename()).toBe(`${fileNameBase}.pdf`);
+  const pdfPath = await pdfDownload.path();
+  expect(pdfPath).toBeTruthy();
+  const pdfBytes = await readFile(pdfPath ?? "");
+  expect(pdfBytes.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+  expect(pdfBytes.subarray(-20).toString("latin1")).toContain("%%EOF");
+  await expect(page.getByRole("status").last()).toContainText(copy.success);
 }
 
 for (const [locale, copy] of Object.entries(locales)) {
@@ -127,6 +182,46 @@ for (const [locale, copy] of Object.entries(locales)) {
     await page.getByRole("button", { name: copy.accept }).click();
     await page.getByRole("button", { name: copy.confirm }).click();
     await expect(page.getByText(copy.decision)).toBeVisible();
+  });
+}
+
+for (const [locale, copy] of Object.entries(reportLocales)) {
+  test(`downloads localized snapshot and historical CSV and PDF reports in ${locale}`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page
+      .context()
+      .addCookies([{ name: "mp_locale", value: locale, url: "http://127.0.0.1:4173" }]);
+    await gotoHydrated(page, "/admin");
+
+    const storageBefore = await page.evaluate(() => JSON.stringify(localStorage));
+    const reportRequests: string[] = [];
+    page.on("request", (request) => {
+      if (["fetch", "xhr"].includes(request.resourceType())) reportRequests.push(request.url());
+    });
+
+    await page.getByLabel(copy.source).selectOption("currentSnapshot");
+    await verifyReportDownloads(
+      page,
+      copy,
+      `medpriority-snapshot-${locale}-model-v1`,
+      "currentSnapshot",
+      ['"currentSession"'],
+    );
+
+    await page.getByLabel(copy.period, { exact: true }).selectOption("month");
+    await page.getByLabel(copy.source).selectOption("historicalFixture");
+    await verifyReportDownloads(
+      page,
+      copy,
+      `medpriority-history-month-${locale}-fixture-v1-model-v1`,
+      "historicalFixture",
+      ["medpriority-history-month", '"month"'],
+    );
+
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(storageBefore);
+    expect(reportRequests).toEqual([]);
   });
 }
 
@@ -337,6 +432,14 @@ test("keeps mobile navigation, dialogs, and layouts keyboard-safe", async ({ pag
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("link", { name: "Tablero ER" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
+
+  await gotoHydrated(page, "/admin");
+  const reportSource = page.getByLabel("Fuente del reporte");
+  await reportSource.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Descargar CSV" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Descargar PDF" })).toBeFocused();
 
   await gotoHydrated(page, "/kiosk");
   const emergency = page.getByRole("button", { name: "¿Necesita ayuda urgente?" });

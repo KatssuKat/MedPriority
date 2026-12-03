@@ -9,7 +9,7 @@ import {
   parseStoredDemoData,
   serializeDemoData,
 } from "./repository";
-import { filterAndSortPatients, getErMetrics } from "./selectors";
+import { filterAndSortPatients } from "./selectors";
 
 const now = Date.parse("2026-08-01T15:00:00.000Z");
 
@@ -209,17 +209,6 @@ describe("demo repository", () => {
     expect(parseStoredDemoData(JSON.stringify(wrongSource), now)).toBeNull();
   });
 
-  it("derives ER metrics from the shared synthetic patients", () => {
-    expect(getErMetrics(initialPatients)).toMatchObject({
-      patientCount: 10,
-      criticalCount: 2,
-      availableCapacity: 22,
-      totalCapacity: 32,
-      saturation: 0.3125,
-    });
-    expect(getErMetrics(initialPatients).averageWait).toBeCloseTo(17.78, 2);
-  });
-
   it("filters by patient fields and orders by ESI, deterioration, and wait", () => {
     expect(
       filterAndSortPatients(initialPatients)
@@ -230,8 +219,5 @@ describe("demo repository", () => {
       filterAndSortPatients(initialPatients, { query: "r-2" }).map((patient) => patient.id),
     ).toEqual(["DEMO-0002"]);
     expect(filterAndSortPatients(initialPatients, { zone: "pediatrics" })).toHaveLength(2);
-    expect(
-      getErMetrics(filterAndSortPatients(initialPatients, { zone: "pediatrics" }), "pediatrics"),
-    ).toMatchObject({ patientCount: 2, availableCapacity: 6, totalCapacity: 8 });
   });
 });

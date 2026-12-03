@@ -84,6 +84,7 @@ export function SimulationDialog({
             </h2>
           </div>
           <button
+            type="button"
             aria-label={t("common:actions.close")}
             className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
             onClick={onClose}
@@ -96,12 +97,14 @@ export function SimulationDialog({
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <button
+            type="button"
             className="h-11 rounded-lg border border-border px-4 text-sm font-medium"
             onClick={onClose}
           >
             {t("common:actions.cancel")}
           </button>
           <button
+            type="button"
             ref={confirmRef}
             className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
             onClick={onConfirm}

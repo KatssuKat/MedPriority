@@ -158,6 +158,7 @@ export function Triage({ patientId }: { patientId: string }) {
                 aria-labelledby="triage-rhythm-title"
                 role="img"
               >
+                <title>{t("triage:rhythm")}</title>
                 <desc>{t("triage:rhythmDescription")}</desc>
                 <path
                   className="ecg-line"
@@ -369,7 +370,10 @@ export function Triage({ patientId }: { patientId: string }) {
                   >
                     {t("common:actions.cancel")}
                   </button>
-                  <button className="h-10 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground">
+                  <button
+                    type="submit"
+                    className="h-10 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
+                  >
                     {t("triage:saveOverride")}
                   </button>
                 </div>
@@ -380,9 +384,8 @@ export function Triage({ patientId }: { patientId: string }) {
 
         <aside className="col-span-12 space-y-6 lg:col-span-4">
           {patient.episode.alertCode && !alertAcknowledged && (
-            <div
+            <section
               className="rounded-2xl border border-destructive/40 bg-destructive/5 p-5"
-              role="region"
               aria-labelledby="triage-alert-title"
             >
               <div
@@ -394,12 +397,13 @@ export function Triage({ patientId }: { patientId: string }) {
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{t("triage:alertDescription")}</p>
               <button
+                type="button"
                 onClick={() => setSimulation(t("triage:escalate"))}
                 className="mt-3 h-10 w-full rounded-lg bg-destructive text-sm font-semibold text-destructive-foreground"
               >
                 {t("triage:escalate")}
               </button>
-            </div>
+            </section>
           )}
           <div className="rounded-2xl border border-border bg-surface p-5">
             <h3 className="font-semibold">{t("triage:summary")}</h3>
@@ -416,6 +420,7 @@ export function Triage({ patientId }: { patientId: string }) {
             <div className="flex items-center justify-between">
               <h3 className="font-semibold">{t("triage:visits")}</h3>
               <button
+                type="button"
                 onClick={() => setSimulation(t("triage:chart"))}
                 className="text-xs text-primary"
               >
@@ -518,6 +523,7 @@ function Action({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-expanded={expanded}
       aria-controls={controls}

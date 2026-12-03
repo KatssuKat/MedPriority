@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { DemoPatient } from "@/demo/domain";
+import type { DemoDecision, DemoPatient } from "@/demo/domain";
 
 export const historicalPeriodCodes = ["day", "week", "month", "ytd"] as const;
 export const historicalBucketGranularityCodes = ["fourHours", "day", "week", "month"] as const;
@@ -13,6 +13,7 @@ export type CurrentSnapshot = {
   source: "currentSnapshot";
   isSynthetic: true;
   patients: readonly DemoPatient[];
+  decisions: readonly DemoDecision[];
   series?: never;
   trends?: never;
   comparisons?: never;
@@ -404,7 +405,8 @@ function bucketMatchesGranularity(
       : granularity === "week"
         ? shiftDate(start.date, 7)
         : shiftMonth(start.date, 1);
-  return end.date === (expectedEnd < rangeEnd.date ? expectedEnd : rangeEnd.date);
+  if (expectedEnd < rangeEnd.date) return end.date === expectedEnd;
+  return end.date === rangeEnd.date;
 }
 
 function shiftDate(value: string, days: number) {

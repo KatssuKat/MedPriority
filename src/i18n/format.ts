@@ -21,14 +21,22 @@ export function formatMinutes(value: number, locale: Locale) {
   }).format(value);
 }
 
-export function formatDate(value: string, locale: Locale) {
-  return new Intl.DateTimeFormat(languageTag[locale], { dateStyle: "medium" }).format(
+export function formatDate(value: string, locale: Locale, timeZone?: string) {
+  return new Intl.DateTimeFormat(languageTag[locale], { dateStyle: "medium", timeZone }).format(
     new Date(value),
   );
 }
 
-export function formatTime(value: string, locale: Locale) {
-  return new Intl.DateTimeFormat(languageTag[locale], { timeStyle: "short" }).format(
+export function formatTime(value: string, locale: Locale, timeZone?: string) {
+  return new Intl.DateTimeFormat(languageTag[locale], { timeStyle: "short", timeZone }).format(
     new Date(value),
   );
+}
+
+export function formatDateTime(value: string, locale: Locale, timeZone: string) {
+  return new Intl.DateTimeFormat(languageTag[locale], {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(new Date(value));
 }

@@ -61,6 +61,7 @@ export function AppShell({ children, dense = false }: { children: ReactNode; den
       <main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex min-h-16 items-center gap-3 border-b border-border bg-surface/60 px-4 backdrop-blur sm:px-6">
           <button
+            type="button"
             aria-label={t("common:shell.menu")}
             onClick={() => setMobileNavOpen(true)}
             className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-ring lg:hidden"
@@ -74,6 +75,7 @@ export function AppShell({ children, dense = false }: { children: ReactNode; den
             </div>
             <LanguageSelector compact />
             <button
+              type="button"
               aria-label={t("common:shell.notifications")}
               className="relative size-11 rounded-lg border border-border bg-surface hover:bg-muted flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-ring"
               onClick={() => setSimulation(t("common:shell.notifications"))}

@@ -10,9 +10,9 @@ import {
   Timer,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { selectSnapshotMetrics } from "@/analytics/selectors";
 import { AppShell } from "@/components/AppShell";
 import { useDemoData } from "@/demo/DemoDataProvider";
-import { getErMetrics } from "@/demo/selectors";
 import type { Locale } from "@/i18n/config";
 import { formatMinutes } from "@/i18n/format";
 
@@ -29,12 +29,19 @@ const screens = [
 
 function Overview() {
   const { t, i18n } = useTranslation();
-  const { patients } = useDemoData();
-  const metrics = getErMetrics(patients);
+  const { currentSnapshot } = useDemoData();
+  const metrics = selectSnapshotMetrics(currentSnapshot);
   const locale = (i18n.resolvedLanguage === "en" ? "en" : "es") as Locale;
   const stats = [
-    { key: "patients", value: String(metrics.patientCount), icon: HeartPulse },
-    { key: "wait", value: formatMinutes(Math.round(metrics.averageWait), locale), icon: Timer },
+    { key: "patients", value: String(metrics.presentCount), icon: HeartPulse },
+    {
+      key: "wait",
+      value:
+        metrics.averageWaitMinutes === null
+          ? "—"
+          : formatMinutes(Math.round(metrics.averageWaitMinutes), locale),
+      icon: Timer,
+    },
     { key: "critical", value: String(metrics.criticalCount), icon: ShieldAlert, danger: true },
     { key: "sample", value: "100%", icon: Activity },
   ];
